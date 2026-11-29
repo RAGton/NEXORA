@@ -23,21 +23,21 @@ SERVICE_PROFILE="${HINDSIGHT_SERVICE_PROFILE:-local}"
 EXPECTED_PORT="${HINDSIGHT_SERVICE_PORT:-8919}"
 HINDSIGHT_HOME="${HINDSIGHT_HOME:-$HOME/.hindsight}"
 
-log() { printf '[hindsight-fork] %s\n' "$*" >&2; }
-fail() { printf '[hindsight-fork] ERRO: %s\n' "$*" >&2; exit 1; }
+log() { printf '[hindsight] %s\n' "$*" >&2; }
+fail() { printf '[hindsight] ERRO: %s\n' "$*" >&2; exit 1; }
 
 # The NVIDIA driver lives outside the Nix store on NixOS; the CUDA torch wheels
 # need libcuda.so.1 at runtime. nix-ld covers the non-Nix native wheels.
 export LD_LIBRARY_PATH="/run/opengl-driver/lib:${LD_LIBRARY_PATH:-}"
 
 state_file() {
-  printf '%s/profiles/%s.fork-state.json' "$HINDSIGHT_HOME" "$SERVICE_PROFILE"
+  printf '%s/profiles/%s.service-state.json' "$HINDSIGHT_HOME" "$SERVICE_PROFILE"
 }
 
 # Fail loudly when the environment is incomplete: a half-installed venv must
 # never be allowed to start a daemon that would then die with a stack trace.
 preflight_environment() {
-  [ -d "$FORK_ROOT" ] || fail "checkout do fork não encontrado: $FORK_ROOT"
+  [ -d "$FORK_ROOT" ] || fail "origem do Hindsight não encontrada: $FORK_ROOT"
 
   local venv_py="$SERVICE_VENV/bin/python"
   [ -x "$venv_py" ] || fail "ambiente de serviço ausente: $venv_py ( rode scripts/service/provision-service-venv.sh )"
@@ -116,13 +116,18 @@ preflight_profile() {
 record_state() {
   local phase="$1" resolved="${2:-}"
   local commit dirty when
-  commit="$(git -C "$FORK_ROOT" rev-parse --short HEAD 2>/dev/null || echo 'desconhecido')"
-  dirty="$(git -C "$FORK_ROOT" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+  if git -C "$FORK_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    commit="$(git -C "$FORK_ROOT" rev-parse --short HEAD)"
+    dirty="$(git -C "$FORK_ROOT" status --porcelain | wc -l | tr -d ' ')"
+  else
+    commit="${HINDSIGHT_FORK_REVISION:-desconhecido}"
+    dirty=0
+  fi
   when="$(date -Is)"
 
   "$SERVICE_VENV/bin/python" - "$FORK_ROOT" "$SERVICE_VENV" "$resolved" "$commit" "$dirty" "$when" "$phase" "$SERVICE_PROFILE" <<'PY' > "$(state_file).tmp"
 import json, subprocess, sys
-fork_root, venv, resolved, commit, dirty, when, phase, profile = sys.argv[1:9]
+source_root, venv, resolved, commit, dirty, when, phase, profile = sys.argv[1:9]
 def ver(mod):
     try:
         import importlib.metadata as m
@@ -133,7 +138,7 @@ print(json.dumps({
     "phase": phase,
     "profile": profile,
     "timestamp": when,
-    "fork_root": fork_root,
+    "source_root": source_root,
     "commit": commit,
     "dirty_files": int(dirty),
     "service_venv": venv,

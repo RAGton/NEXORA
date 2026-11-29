@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/hindsight-fork-lib.sh"
 SERVICE_PROFILE="${1:-local}"
 export HINDSIGHT_SERVICE_PROFILE="$SERVICE_PROFILE"
 
-log "=== stop (fork) | perfil=$SERVICE_PROFILE ==="
+log "=== stop | perfil=$SERVICE_PROFILE ==="
 
 [ -x "$SERVICE_VENV/bin/hindsight-embed" ] || fail "executável hindsight-embed ausente no ambiente de serviço"
 

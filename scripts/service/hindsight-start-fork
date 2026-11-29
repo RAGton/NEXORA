@@ -19,7 +19,7 @@ source "$SCRIPT_DIR/hindsight-fork-lib.sh"
 SERVICE_PROFILE="${1:-local}"
 export HINDSIGHT_SERVICE_PROFILE="$SERVICE_PROFILE"
 
-log "=== start (fork) | perfil=$SERVICE_PROFILE ==="
+log "=== start | perfil=$SERVICE_PROFILE ==="
 
 preflight_environment
 preflight_profile
