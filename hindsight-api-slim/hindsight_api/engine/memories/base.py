@@ -55,6 +55,7 @@ from ..search.tags import TagGroup, TagsMatch, tag_filter_active
 from ..search.types import RetrievalResult
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from ...config import HindsightConfig
     from ..consolidation.consolidator import _TemporalBounds
     from ..embeddings import Embeddings
     from ..response_models import MemoryFact
@@ -387,6 +388,33 @@ class StoredMemory:
     # Short ids of the attachments this fact was drawn from (see META_ATTACHMENT_IDS).
     # Carried so the list and detail views resolve them from this read alone.
     attachment_ids: list[str] = field(default_factory=list)
+
+
+@dataclass
+class EpisodeUnit:
+    """A memory unit that belongs to an episode.
+
+    The Aura Memory Engine groups experience facts into episodes during retain
+    (``memory_units.episode_id``). Reading one back needs the unit's own fields
+    *and* the episode it belongs to, which is why this is its own shape rather
+    than a :class:`StoredMemory`: the episode id is what episode recall groups
+    on, and it is not carried by an addressed read.
+    """
+
+    episode_id: str
+    unit_id: str
+    text: str
+    fact_type: str
+    context: str | None = None
+    event_date: datetime | None = None
+    occurred_start: datetime | None = None
+    occurred_end: datetime | None = None
+    mentioned_at: datetime | None = None
+    document_id: str | None = None
+    chunk_id: str | None = None
+    tags: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] | None = None
+    proof_count: int = 1
 
 
 @dataclass
@@ -1595,6 +1623,22 @@ class MemoriesExtension(Extension, ABC):
         the arguments into records for implementations that need them.
         """
 
+    async def apply_aura_retain_enrichment(
+        self,
+        *,
+        conn,
+        bank_id: str,
+        processed_facts: list["ProcessedFact"],
+        unit_ids: list[str],
+        config: "HindsightConfig | None" = None,
+    ) -> None:
+        """Aura Memory Engine enrichment hook after facts are retained.
+
+        Store implementations that support Aura (currently Postgres) run
+        classification, episode grouping and episode linkage here. The default
+        is a no-op so non-Aura backends are unaffected.
+        """
+
     @abstractmethod
     async def delete_facts(self, bank_id: str, unit_ids: list[str]) -> None:
         """Remove units. Safe to call for ids that were never written."""
@@ -2060,6 +2104,32 @@ class MemoriesExtension(Extension, ABC):
     @abstractmethod
     async def get_memories(self, *, conn, fq_table, bank_id: str, unit_ids: list[str]) -> list[StoredMemory]:
         """Fetch memories by id. Missing or deleted ids are simply absent."""
+
+    async def get_episode_ids_for_units(self, *, conn, fq_table, bank_id: str, unit_ids: list[str]) -> dict[str, str]:
+        """Map unit id -> episode id for the units that belong to an episode.
+
+        Units that carry no episode are simply absent from the mapping, and so are
+        units that do not exist. Bank-scoped: a unit in another bank is never
+        returned, even when its id is asked for.
+
+        This is the Aura Memory Engine's episode link, written during retain
+        (``memory_units.episode_id``). A store that does not group memories into
+        episodes has no such link and answers with an empty mapping, which is the
+        default here so a store outside Postgres needs no change.
+        """
+        return {}
+
+    async def get_episode_units(self, *, conn, fq_table, bank_id: str, episode_ids: list[str]) -> list[EpisodeUnit]:
+        """Every memory unit belonging to the given episodes, in episode and time order.
+
+        This is the episode's full sequence, not the subset a query matched: it is
+        what lets an episode recall answer with the whole experience rather than
+        the one fact that happened to be similar. Bank-scoped.
+
+        A store that does not group memories into episodes answers with an empty
+        list, which is the default here so a store outside Postgres needs no change.
+        """
+        return []
 
     @abstractmethod
     async def scan_memories(

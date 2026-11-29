@@ -146,7 +146,12 @@ local-ml = [
     # to an ancient release with a pre-CVE torch pin. See issue #4499.
     "mlx>=0.31.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "mlx-lm>=0.31.1; sys_platform == 'darwin' and platform_machine == 'arm64'",
-    "safetensors>=0.6.2",
+    # 0.8.0 is the floor transformers>=5.22.1 enforces at import time
+    # (dependency_versions_check.require_version_core). Below it, importing
+    # sentence_transformers dies with "No package metadata was found for The
+    # 'safetensors>=0.8.0' distribution", and the API reports it as the
+    # misleading "sentence-transformers is required for LocalSTEmbeddings".
+    "safetensors>=0.8.0",
 ]
 local-llm = [
     # Built-in llama.cpp inference for fully offline operation
@@ -302,12 +307,29 @@ name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
+[[tool.uv.index]]
+# CUDA 13.2 build for Linux/x86_64: local embeddings and reranking run on the
+# GPU. The CUDA wheels bundle their own user-space runtime (nvidia-* wheels
+# from PyPI), so only the NVIDIA *driver* has to come from the host.
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
 [tool.uv.sources]
-# Route torch to the CPU-only PyTorch index; everything else uses PyPI. torchvision goes
+# Route torch to the PyTorch index; everything else uses PyPI. torchvision goes
 # with it: its compiled ops are built against one torch, and PyPI's build against the CUDA
 # torch fails on the CPU one at import ("operator torchvision::nms does not exist").
-torch = { index = "pytorch-cpu" }
-torchvision = { index = "pytorch-cpu" }
+#
+# Linux/x86_64 gets the CUDA 13.2 build (matching the NVIDIA driver on that host);
+# every other platform keeps the CPU build, whose wheels exist for all of them.
+torch = [
+    { index = "pytorch-cu132", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+    { index = "pytorch-cpu", marker = "sys_platform != 'linux' or platform_machine != 'x86_64'" },
+]
+torchvision = [
+    { index = "pytorch-cu132", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+    { index = "pytorch-cpu", marker = "sys_platform != 'linux' or platform_machine != 'x86_64'" },
+]
 
 [tool.ty]
 # Type checking configuration

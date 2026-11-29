@@ -123,6 +123,25 @@ async def index_facts(
     await get_memories().index_facts(bank_id, unit_ids, facts, document_id, unit_entity_ids)
 
 
+async def apply_aura_retain_enrichment(
+    conn,
+    bank_id: str,
+    processed_facts: list[ProcessedFact],
+    unit_ids: list[str],
+    config: Any | None = None,
+) -> None:
+    """Delegate Aura Memory Engine enrichment to the configured memories store."""
+    from ..memories import get_memories
+
+    await get_memories().apply_aura_retain_enrichment(
+        conn=conn,
+        bank_id=bank_id,
+        processed_facts=processed_facts,
+        unit_ids=unit_ids,
+        config=config,
+    )
+
+
 async def ensure_bank_exists(conn, bank_id: str, *, ops) -> None:
     """
     Ensure bank exists in the database.

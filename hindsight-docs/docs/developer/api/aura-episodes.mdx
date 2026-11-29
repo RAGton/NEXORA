@@ -1,0 +1,183 @@
+---
+sidebar_position: 13
+---
+
+# Recall Episodes (Aura)
+
+Retrieve a whole experience, not just the facts that look like the question.
+
+Standard [recall](./recall) answers "what do we know about X" with the memories
+that match. It answers "what happened with X, and how did we fix it" with the
+memories that match *the symptom* — usually the first line of the story, because
+the fix is written in different words.
+
+An **episode** is the sequence of experience facts that shared entities and
+occurred close in time. Episode recall finds the episodes a question belongs to
+and returns each one whole: its events in chronological order, each carrying the
+id of the memory it was read from, its timestamps and its provenance.
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import CodeSnippet from '@site/src/components/CodeSnippet';
+
+{/* Import raw source files */}
+import auraEpisodesPy from '!!raw-loader!@site/examples/api/aura_episodes.py';
+import auraEpisodesMjs from '!!raw-loader!@site/examples/api/aura_episodes.mjs';
+import auraEpisodesSh from '!!raw-loader!@site/examples/api/aura_episodes.sh';
+import auraEpisodesGo from '!!raw-loader!@site/examples/api/aura_episodes.go';
+
+:::info This is an Aura Memory Engine endpoint
+Episode recall is part of the Aura Memory Engine, which is being developed on
+top of Hindsight. It is additive: `POST /v1/default/banks/{bank_id}/memories/recall`
+behaves exactly as it always did.
+:::
+
+:::tip Prerequisites
+Make sure you've completed the [Quick Start](./quickstart) to install the client
+and start the server.
+:::
+
+## Basic Episode Recall
+
+<Tabs>
+<TabItem value="python" label="Python">
+<CodeSnippet code={auraEpisodesPy} section="aura-episodes-basic" language="python" />
+</TabItem>
+<TabItem value="node" label="Node.js">
+<CodeSnippet code={auraEpisodesMjs} section="aura-episodes-basic" language="javascript" />
+</TabItem>
+<TabItem value="cli" label="CLI">
+<CodeSnippet code={auraEpisodesSh} section="aura-episodes-basic" language="bash" />
+</TabItem>
+<TabItem value="go" label="Go">
+<CodeSnippet code={auraEpisodesGo} section="aura-episodes-basic" language="go" />
+</TabItem>
+</Tabs>
+
+---
+
+## Parameters
+
+### query
+
+The question to answer with an episode. Required. The query drives the same
+four retrieval strategies a standard recall uses — semantic, keyword, graph and
+temporal — and the episodes those strategies surface are the candidates.
+
+### limit
+
+How many episodes to return at most (default `5`, maximum `50`). The episodes
+come back best-scoring first.
+
+### max_events_per_episode
+
+How many events each returned episode carries at most (default `50`, maximum
+`500`). The oldest events come first, and the response says whether the episode
+was cut short (`events_truncated`).
+
+### types
+
+The fact types to search for episode candidates. Defaults to `experience` only,
+which is what an episode is made of. Same values as the standard recall
+endpoint: `world`, `experience`, `observation`.
+
+### query_timestamp
+
+An ISO-8601 timestamp used as the anchor for relative temporal expressions and
+for recency scoring — the same role it has in a standard recall.
+
+### trace
+
+Whether to return the retrieval trace (default `false`). The trace carries the
+per-arm counts, the candidate and selected episodes, their scores and the
+timings.
+
+### tags / tags_match
+
+Filter candidate facts by tags, the same way a standard recall does. Compound tag
+groups (`tag_groups`) are not supported by this endpoint yet.
+
+---
+
+## Limiting the answer
+
+`limit` caps how many episodes come back, `max_events_per_episode` caps how much
+of each episode comes back, and `trace` returns the retrieval trace alongside the
+episodes.
+
+<Tabs>
+<TabItem value="python" label="Python">
+<CodeSnippet code={auraEpisodesPy} section="aura-episodes-options" language="python" />
+</TabItem>
+<TabItem value="node" label="Node.js">
+<CodeSnippet code={auraEpisodesMjs} section="aura-episodes-options" language="javascript" />
+</TabItem>
+<TabItem value="cli" label="CLI">
+<CodeSnippet code={auraEpisodesSh} section="aura-episodes-options" language="bash" />
+</TabItem>
+<TabItem value="go" label="Go">
+<CodeSnippet code={auraEpisodesGo} section="aura-episodes-options" language="go" />
+</TabItem>
+</Tabs>
+
+---
+
+## Response
+
+### episodes
+
+The recovered episodes, best-scoring first. Empty when nothing matched.
+
+Each episode carries:
+
+- `episode_id` — the episode's id
+- `bank_id` — the bank it belongs to
+- `title`, `goal`, `outcome` — what was recorded with the episode
+- `summary` — **the summary stored with the episode**. It is accumulated
+  mechanically from the episode's facts when they are grouped; it is not an
+  LLM-written narrative, and it is not a claim that the events form a coherent
+  story.
+- `started_at`, `ended_at` — the episode's time span
+- `entities` — the subjects its events mention
+- `events` — the events, oldest first, each with `memory_id`, `text`, `type`,
+  `occurred_start` / `occurred_end` / `mentioned_at`, `document_id`, `entities`,
+  `provenance` and `confidence`
+- `decisions` / `outcomes` — the subsets of `events` classified as a decision and
+  as a state change
+- `provenance`, `confidence` — the episode's provenance summary and its mean
+  confidence
+- `retrieval_score`, `score_breakdown` — how well it matched, and the split
+  into its components (arm, entity, temporal, completeness)
+- `matched_memory_ids` — the facts the query matched directly, which are the
+  evidence that surfaced the episode
+- `event_count`, `events_truncated` — how much of the episode came back
+
+### candidate_count
+
+How many episodes the retrieval strategies surfaced, before `limit` was applied.
+
+### total_events
+
+How many events the returned episodes carry in total.
+
+---
+
+## What the answer does and does not claim
+
+Every event is a **stored fact**, with the id of the memory it was read from.
+Three things are worth keeping apart:
+
+- **the events** are stored facts, and `memory_id` reads them back;
+- **the order** is a relationship the episode asserts — it is the chronology the
+  facts were grouped with, not something the retrieval inferred;
+- **the summary** is whatever was stored with the episode.
+
+Events with no timestamp come last: their place in the sequence is unknown, so
+it is not invented.
+
+---
+
+## See also
+
+- [Recall Memories](./recall) — the standard, fact-level recall
+- [Reflect](./reflect) — a generated answer over retrieved memories

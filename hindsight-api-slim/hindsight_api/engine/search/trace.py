@@ -18,6 +18,34 @@ class TemporalConstraint(BaseModel):
     end: datetime | None = Field(default=None, description="End of temporal range")
 
 
+class AuraEpisodeTrace(BaseModel):
+    """One recovered episode, as the Aura section of a trace reports it."""
+
+    episode_id: str = Field(description="Id of the episode")
+    retrieval_score: float = Field(description="How well the episode matched the query (0-1)")
+    score_breakdown: dict[str, float] = Field(
+        default_factory=dict, description="The score split into its components (arm, entity, temporal, completeness)"
+    )
+    event_count: int = Field(description="How many events the episode carried")
+    matched_memory_ids: list[str] = Field(default_factory=list, description="The facts the query matched directly")
+
+
+class AuraDiagnostics(BaseModel):
+    """The Aura Memory Engine section of a search trace.
+
+    None for a standard recall. The Aura recall modes reuse the existing tracer
+    rather than bringing their own, so their candidate counts, selected items and
+    scores travel in the same trace as the phases and the arm results.
+    """
+
+    mode: str = Field(description="Which Aura recall mode produced this section")
+    candidate_episodes: int = Field(description="How many episodes the retrieval arms surfaced")
+    selected_episodes: int = Field(description="How many of them were returned")
+    retrieved_events: int = Field(description="How many events the returned episodes carried")
+    arms: dict[str, int] = Field(default_factory=dict, description="How many hits each retrieval arm contributed")
+    episodes: list[AuraEpisodeTrace] = Field(default_factory=list, description="The returned episodes, scored")
+
+
 class QueryInfo(BaseModel):
     """Information about the search query."""
 
@@ -173,6 +201,15 @@ class SearchTrace(BaseModel):
     )
     visits: list[NodeVisit] = Field(
         default_factory=list, description="All nodes visited during search (legacy, for graph viz)"
+    )
+
+    # Aura Memory Engine diagnostics (Phase C — Recall Intelligence).
+    # None for a standard recall; the Aura section for an Aura recall mode,
+    # holding that mode's own candidate/selection counts and scores next to
+    # the phases above.
+    aura: AuraDiagnostics | None = Field(
+        default=None,
+        description="Aura Memory Engine diagnostics for this search (episode recall and later Aura modes). None for a standard recall.",
     )
 
     summary: SearchSummary = Field(description="Summary statistics")

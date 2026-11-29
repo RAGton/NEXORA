@@ -171,6 +171,12 @@ const sidebars: SidebarsConfig = {
           customProps: { icon: 'lu-book-text' },
         },
         {
+          type: 'doc',
+          id: 'developer/api/aura-episodes',
+          label: 'Recall Episodes',
+          customProps: { icon: 'lu-layers' },
+        },
+        {
           type: 'link',
           href: '/api-reference',
           label: 'API Reference',

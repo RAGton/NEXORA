@@ -21,6 +21,11 @@
 # Operation-level skips
 # ---------------------------------------------------------------------------
 [skip]
+# Aura Memory Engine episode recall: an Aura-specific retrieval mode that returns a
+# reconstructed experience rather than facts. It ships as an API endpoint first; the
+# CLI has no command for it yet.
+aura_recall_episodes = "Aura Memory Engine episode recall (Phase C); API-only for now, no CLI command"
+
 # UI-only endpoint powering the control-plane knowledge bank stats chart, like
 # get_memories_timeseries below; `kb get` shows the counts.
 get_knowledge_bank_timeseries = "UI-only endpoint for the control plane knowledge bank stats chart"

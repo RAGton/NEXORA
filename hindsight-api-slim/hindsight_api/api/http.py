@@ -1090,6 +1090,325 @@ class RecallResponse(BaseModel):
     )
 
 
+class AuraEpisodeEventResponse(BaseModel):
+    """One event of a recovered episode."""
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "memory_id": "123e4567-e89b-12d3-a456-426614174000",
+                "text": "The Proxmox backup job failed with a checksum error.",
+                "type": "experience",
+                "occurred_start": "2026-11-01T10:05:00Z",
+                "occurred_end": "2026-11-01T10:05:00Z",
+                "entities": ["Proxmox"],
+                "provenance": {"kind": "observed", "confidence": 0.8},
+                "confidence": 0.8,
+                "memory_kind": "experience",
+            }
+        }
+    }
+
+    memory_id: str = Field(
+        description="Id of the memory this event was read from. The event IS that stored fact, not a copy of it.",
+    )
+    text: str = Field(description="The stored fact's text.")
+    type: str | None = Field(default=None, description="Fact type of the memory (world, experience, observation).")
+    occurred_start: str | None = Field(
+        default=None, description="ISO date the event started, when the fact carries one."
+    )
+    occurred_end: str | None = Field(default=None, description="ISO date the event ended, when the fact carries one.")
+    mentioned_at: str | None = Field(default=None, description="ISO date the fact was mentioned, when it carries one.")
+    event_date: str | None = Field(default=None, description="ISO date the fact's own event date, when it carries one.")
+    document_id: str | None = Field(default=None, description="Document the fact came from.")
+    chunk_id: str | None = Field(default=None, description="Chunk the fact was extracted from.")
+    entities: list[str] | None = Field(default=None, description="Entity names linked to this event.")
+    provenance: dict[str, Any] | None = Field(
+        default=None,
+        description=(
+            "Where this event came from, as recorded when it was retained: `kind` "
+            "(declared, extracted, observed, inferred, verified), `confidence`, "
+            "`source_document_id` and `attachment_ids`. Absent when the fact carries no provenance."
+        ),
+    )
+    confidence: float | None = Field(
+        default=None,
+        description="Provenance confidence of this event (0-1). The confidence of how the fact was obtained, not of its truth.",
+    )
+    memory_kind: str | None = Field(
+        default=None,
+        description=(
+            "Aura's classification of the fact (preference, technical, experience, decision, "
+            "transient, state_change, disposable)."
+        ),
+    )
+
+
+class AuraEpisodeResponse(BaseModel):
+    """A recovered episode, with its events in chronological order."""
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "episode_id": "ep_1f2e3d4c5b6a7988",
+                "bank_id": "my-bank",
+                "title": "Proxmox backup failure",
+                "goal": "Restore the nightly backup job",
+                "started_at": "2026-11-01T10:00:00Z",
+                "ended_at": "2026-11-01T11:30:00Z",
+                "status": "closed",
+                "entities": ["Proxmox"],
+                "events": [
+                    {
+                        "memory_id": "123e4567-e89b-12d3-a456-426614174000",
+                        "text": "The Proxmox backup job failed with a checksum error.",
+                        "type": "experience",
+                        "occurred_start": "2026-11-01T10:05:00Z",
+                    }
+                ],
+                "retrieval_score": 0.82,
+                "event_count": 1,
+            }
+        }
+    }
+
+    episode_id: str = Field(description="Id of the episode.")
+    bank_id: str = Field(description="Bank the episode belongs to.")
+    title: str | None = Field(default=None, description="Episode title, as recorded when the episode was grouped.")
+    summary: str | None = Field(
+        default=None,
+        description=(
+            "The summary stored with the episode. It is accumulated mechanically from the "
+            "episode's facts when they are grouped — it is NOT an LLM-written narrative, and it "
+            "is not a claim that the events form a coherent story."
+        ),
+    )
+    goal: str | None = Field(
+        default=None,
+        description="The session goal the episode was grouped under, when the retain call supplied one.",
+    )
+    outcome: str | None = Field(
+        default=None, description="Recorded outcome of the episode, when the episode was closed with one."
+    )
+    started_at: str | None = Field(default=None, description="ISO start of the episode's time span.")
+    ended_at: str | None = Field(default=None, description="ISO end of the episode's time span.")
+    status: str | None = Field(default=None, description="Episode status (open, closed).")
+    entities: list[str] | None = Field(default=None, description="Entity names appearing in the episode's events.")
+    events: list[AuraEpisodeEventResponse] = Field(
+        default_factory=list,
+        description=(
+            "The episode's events, oldest first. Events with no timestamp come last: their "
+            "position in the sequence is unknown, so it is not invented."
+        ),
+    )
+    decisions: list[AuraEpisodeEventResponse] = Field(
+        default_factory=list,
+        description="The subset of `events` classified as decisions.",
+    )
+    outcomes: list[AuraEpisodeEventResponse] = Field(
+        default_factory=list,
+        description="The subset of `events` classified as state changes.",
+    )
+    provenance: dict[str, Any] | None = Field(
+        default=None,
+        description="The episode's provenance summary: the kinds its events carry, the documents they came from, and its mean confidence.",
+    )
+    confidence: float | None = Field(
+        default=None,
+        description="Mean provenance confidence over the episode's events (0-1). Absent when no event carries one.",
+    )
+    retrieval_score: float = Field(
+        description="How well this episode matched the query (0-1). Combines the retrieval arms, entity overlap, temporal proximity and completeness.",
+    )
+    score_breakdown: dict[str, float] | None = Field(
+        default=None,
+        description="The episode's score, split into its components (arm, entity, temporal, completeness).",
+    )
+    matched_memory_ids: list[str] | None = Field(
+        default=None,
+        description="Ids of the facts the query matched directly — the evidence that surfaced this episode.",
+    )
+    event_count: int = Field(description="How many events the episode carries in this response.")
+    events_truncated: bool | None = Field(
+        default=None,
+        description="Whether the episode's events were cut short by `max_events_per_episode`.",
+    )
+
+
+class AuraEpisodeRecallRequest(BaseModel):
+    """Request model for the Aura episode recall endpoint."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "query": "What was the problem we had with the Proxmox server and how did we solve it?",
+                "limit": 5,
+                "max_events_per_episode": 50,
+                "trace": True,
+            }
+        }
+    )
+
+    query: str = Field(description="The question to answer with an episode.")
+    limit: int = Field(
+        default=5,
+        ge=1,
+        le=50,
+        description="How many episodes to return at most, best-scoring first.",
+    )
+    max_events_per_episode: int = Field(
+        default=50,
+        ge=1,
+        le=500,
+        description="How many events each returned episode carries at most. The oldest events come first.",
+    )
+    types: list[str] | None = Field(
+        default=None,
+        description=(
+            "Fact types to search for episode candidates. Defaults to `experience` only, which "
+            "is what an episode is made of. Same values as the standard recall endpoint."
+        ),
+    )
+    query_timestamp: str | None = Field(
+        default=None,
+        description=(
+            "ISO format date string (e.g., '2026-11-01T10:00:00'). Used as the query-time anchor for "
+            "relative temporal expressions and recency scoring."
+        ),
+    )
+    trace: bool = Field(
+        default=False,
+        description="Whether to return the retrieval trace (candidates, selected episodes, per-arm counts and timings).",
+    )
+    tags: list[str] | None = Field(
+        default=None,
+        description="Filter candidate facts by tags. If not specified, all facts are searched.",
+    )
+    tags_match: TagsMatch = Field(
+        default="any",
+        description="How to match tags: 'any' (OR, includes untagged), 'all' (AND, includes untagged), 'any_strict' (OR, excludes untagged), 'all_strict' (AND, excludes untagged).",
+    )
+
+    @field_validator("query")
+    @classmethod
+    def validate_query_not_empty(cls, v: str) -> str:
+        from ..engine.search.retrieval import tokenize_query
+
+        if not tokenize_query(v):
+            raise ValueError("query must contain at least one word character after normalization")
+        return v
+
+    @field_validator("types")
+    @classmethod
+    def validate_types(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return None
+        invalid = sorted(set(v) - set(VALID_RECALL_FACT_TYPES))
+        if invalid:
+            raise ValueError(
+                f"Invalid fact type(s): {', '.join(invalid)}. Must be one of: {', '.join(sorted(VALID_RECALL_FACT_TYPES))}"
+            )
+        return v
+
+
+class AuraEpisodeRecallResponse(BaseModel):
+    """Response model for the Aura episode recall endpoint."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "query": "What was the problem we had with the Proxmox server and how did we solve it?",
+                "bank_id": "my-bank",
+                "episodes": [
+                    {
+                        "episode_id": "ep_1f2e3d4c5b6a7988",
+                        "bank_id": "my-bank",
+                        "title": "Proxmox backup failure",
+                        "started_at": "2026-11-01T10:00:00Z",
+                        "ended_at": "2026-11-01T11:30:00Z",
+                        "events": [
+                            {
+                                "memory_id": "123e4567-e89b-12d3-a456-426614174000",
+                                "text": "The Proxmox backup job failed with a checksum error.",
+                                "type": "experience",
+                            }
+                        ],
+                        "retrieval_score": 0.82,
+                        "event_count": 1,
+                    }
+                ],
+                "candidate_count": 3,
+                "total_events": 1,
+            }
+        }
+    )
+
+    query: str = Field(description="The query that was answered.")
+    bank_id: str = Field(description="Bank the episodes were read from.")
+    episodes: list[AuraEpisodeResponse] = Field(
+        default_factory=list,
+        description="The recovered episodes, best-scoring first. Empty when nothing matched.",
+    )
+    candidate_count: int = Field(
+        description="How many episodes the retrieval arms surfaced, before the limit was applied.",
+    )
+    total_events: int = Field(description="How many events the returned episodes carry in total.")
+    trace: dict[str, Any] | None = Field(
+        default=None,
+        description="Retrieval trace: per-arm counts, candidate and selected episodes, scores and timings.",
+    )
+
+
+def _iso(value: datetime | None) -> str | None:
+    """An ISO-8601 string for a datetime, or None."""
+    return value.isoformat() if value is not None else None
+
+
+def _aura_event_to_response(event) -> AuraEpisodeEventResponse:
+    """Convert an engine episode event to its API shape."""
+    return AuraEpisodeEventResponse(
+        memory_id=event.memory_id,
+        text=event.text,
+        type=event.fact_type,
+        occurred_start=_iso(event.occurred_start),
+        occurred_end=_iso(event.occurred_end),
+        mentioned_at=_iso(event.mentioned_at),
+        event_date=_iso(event.event_date),
+        document_id=event.document_id,
+        chunk_id=event.chunk_id,
+        entities=list(event.entities) if event.entities else None,
+        provenance=event.provenance or None,
+        confidence=event.confidence,
+        memory_kind=event.memory_kind,
+    )
+
+
+def _aura_episode_to_response(episode) -> AuraEpisodeResponse:
+    """Convert an engine recovered episode to its API shape."""
+    return AuraEpisodeResponse(
+        episode_id=episode.episode_id,
+        bank_id=episode.bank_id,
+        title=episode.title,
+        summary=episode.summary,
+        goal=episode.goal,
+        outcome=episode.outcome,
+        started_at=_iso(episode.started_at),
+        ended_at=_iso(episode.ended_at),
+        status=episode.status,
+        entities=list(episode.entities) if episode.entities else None,
+        events=[_aura_event_to_response(event) for event in episode.events],
+        decisions=[_aura_event_to_response(event) for event in episode.decisions],
+        outcomes=[_aura_event_to_response(event) for event in episode.outcomes],
+        provenance=episode.provenance or None,
+        confidence=episode.confidence,
+        retrieval_score=episode.retrieval_score,
+        score_breakdown=episode.score_breakdown or None,
+        matched_memory_ids=list(episode.matched_memory_ids) if episode.matched_memory_ids else None,
+        event_count=episode.event_count,
+        events_truncated=episode.events_truncated,
+    )
+
+
 class EntityInput(BaseModel):
     """Entity to associate with retained content."""
 
@@ -4794,6 +5113,7 @@ def create_app(
 # routes under a different prefix is still recognised.
 _TRACED_OPERATION_ROUTES: tuple[tuple[str, re.Pattern[str], str], ...] = (
     ("POST", re.compile(r"/banks/(?P<bank_id>[^/]+)/memories/recall/?$"), "recall"),
+    ("POST", re.compile(r"/banks/(?P<bank_id>[^/]+)/aura/recall/episodes/?$"), "aura_recall_episodes"),
     ("POST", re.compile(r"/banks/(?P<bank_id>[^/]+)/memories/dry-run-extract/?$"), "dry_run_extract"),
     ("POST", re.compile(r"/banks/(?P<bank_id>[^/]+)/memories/?$"), "retain"),
     ("POST", re.compile(r"/banks/(?P<bank_id>[^/]+)/reflect/?$"), "reflect"),
@@ -5838,6 +6158,81 @@ def _register_routes(app: FastAPI):
                 f"[RECALL ERROR] bank={bank_id} handler_duration={handler_duration:.3f}s error={str(e)}\n{error_detail}"
             )
             raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post(
+        "/v1/default/banks/{bank_id}/aura/recall/episodes",
+        response_model=AuraEpisodeRecallResponse,
+        summary="Recall an experience as a whole episode",
+        description="Retrieve the EPISODES a query belongs to, rather than the individual facts that look similar.\n\n"
+        "An episode is a sequence of experience facts that shared entities and occurred close in time. "
+        "The candidates come from the same retrieval arms standard recall uses — semantic, keyword, "
+        "graph and temporal — but the answer is the episode each candidate belongs to, reconstructed "
+        "whole: its events in chronological order, each carrying the id of the memory it was read from, "
+        "its timestamps and its provenance.\n\n"
+        "This endpoint is additive. `POST /v1/default/banks/{bank_id}/memories/recall` is unchanged.\n\n"
+        "Every event is a stored fact with a reference back to the memory it came from. The ordering "
+        "is a relationship the episode asserts, and the episode's `summary` is whatever was stored "
+        "with it — accumulated mechanically from its facts, not an LLM-written narrative. Events with "
+        "no timestamp come last, because their place in the sequence is unknown.",
+        operation_id="aura_recall_episodes",
+        tags=["Memory"],
+    )
+    @audited("aura_recall_episodes")
+    async def api_aura_recall_episodes(
+        bank_id: str,
+        request: AuraEpisodeRecallRequest,
+        http_request: Request,
+        request_context: RequestContext = Depends(get_request_context),
+        _precheck: None = Depends(precheck_for(PrecheckOperation.RECALL)),
+        _admit: None = Depends(admit_for(PrecheckOperation.RECALL)),
+    ):
+        """Recall whole episodes matching a query."""
+        try:
+            question_date = None
+            if request.query_timestamp:
+                try:
+                    question_date = datetime.fromisoformat(request.query_timestamp.replace("Z", "+00:00"))
+                except ValueError as e:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Invalid query_timestamp format. Expected ISO format (e.g., '2026-11-01T10:00:00'): {str(e)}",
+                    )
+
+            core_result = await run_cancellable_on_disconnect(
+                http_request,
+                request_context,
+                app.state.memory.recall_episodes_async(
+                    bank_id=bank_id,
+                    query=request.query,
+                    limit=request.limit,
+                    max_events_per_episode=request.max_events_per_episode,
+                    question_date=question_date,
+                    enable_trace=request.trace,
+                    fact_type=request.types,
+                    request_context=request_context,
+                    tags=request.tags,
+                    tags_match=request.tags_match,
+                ),
+                operation="recall",
+                bank_id=bank_id,
+            )
+
+            return AuraEpisodeRecallResponse(
+                query=core_result.query,
+                bank_id=core_result.bank_id,
+                episodes=[_aura_episode_to_response(episode) for episode in core_result.episodes],
+                candidate_count=core_result.candidate_count,
+                total_events=core_result.total_events,
+                trace=core_result.trace,
+            )
+        except HTTPException:
+            raise
+        except OperationValidationError as e:
+            raise HTTPException(status_code=e.status_code, detail=e.reason)
+        except (AuthenticationError, HTTPException):
+            raise
+        except Exception as e:
+            raise _internal_error(e, f"/v1/default/banks/{bank_id}/aura/recall/episodes")
 
     @app.post(
         "/v1/default/banks/{bank_id}/reflect",

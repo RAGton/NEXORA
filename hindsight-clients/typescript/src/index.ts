@@ -37,6 +37,8 @@ import type {
   RecallRequest,
   RecallResponse,
   RecallResult,
+  AuraEpisodeRecallRequest,
+  AuraEpisodeRecallResponse,
   ReflectRequest,
   ReflectResponse,
   FileRetainResponse,
@@ -650,6 +652,61 @@ export class HindsightClient {
     );
 
     return this.validateResponse(response, "recall");
+  }
+
+  /**
+   * Recall whole episodes matching a query.
+   *
+   * The Aura Memory Engine's episode recall: the answer is the *experience* a
+   * query belongs to — the sequence of facts that shared entities and occurred
+   * close in time — rather than the individual facts that look similar. Each
+   * event carries the id of the memory it was read from, its timestamps and its
+   * provenance.
+   */
+  async recallEpisodes(
+    bankId: string,
+    query: string,
+    options?: {
+      /** How many episodes to return at most (default: 5) */
+      limit?: number;
+      /** How many events each episode carries at most (default: 50) */
+      maxEventsPerEpisode?: number;
+      /** Fact types to search for episode candidates. Defaults to experience only. */
+      types?: string[];
+      /** ISO timestamp used as the query-time anchor for relative dates and recency */
+      queryTimestamp?: string;
+      /** Enable trace output (default: false) */
+      trace?: boolean;
+      /** Optional list of tags to filter candidate facts by */
+      tags?: string[];
+      /** How to match tags: 'any', 'all', 'any_strict', 'all_strict'. Default: 'any' */
+      tagsMatch?: "any" | "all" | "any_strict" | "all_strict";
+      signal?: AbortSignal;
+    }
+  ): Promise<AuraEpisodeRecallResponse> {
+    const response = await retryOnCapacity(
+      () =>
+        sdk.auraRecallEpisodes({
+          client: this.client,
+          path: { bank_id: bankId },
+          body: {
+            query,
+            limit: options?.limit,
+            max_events_per_episode: options?.maxEventsPerEpisode,
+            types: options?.types,
+            query_timestamp: options?.queryTimestamp,
+            trace: options?.trace,
+            tags: options?.tags,
+            tags_match: options?.tagsMatch,
+          },
+          signal: options?.signal,
+        }),
+      this.maxAttempts,
+      Math.random,
+      options?.signal
+    );
+
+    return this.validateResponse(response, "recallEpisodes");
   }
 
   /**
@@ -2596,6 +2653,8 @@ export type {
   RecallRequest,
   RecallResponse,
   RecallResult,
+  AuraEpisodeRecallRequest,
+  AuraEpisodeRecallResponse,
   ReflectRequest,
   ReflectResponse,
   FileRetainResponse,

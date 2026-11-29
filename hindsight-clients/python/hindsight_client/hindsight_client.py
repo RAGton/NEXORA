@@ -70,6 +70,7 @@ from hindsight_client_api.models import (
     reflect_request,
     retain_request,
 )
+from hindsight_client_api.models.aura_episode_recall_response import AuraEpisodeRecallResponse
 from hindsight_client_api.models.bank_profile_response import BankProfileResponse
 from hindsight_client_api.models.create_knowledge_bank_request import CreateKnowledgeBankRequest
 from hindsight_client_api.models.file_retain_response import FileRetainResponse
@@ -1536,6 +1537,105 @@ class Hindsight:
             lambda: self._memory_api.recall_memories(bank_id, request_obj, _request_timeout=self._timeout),
             self._max_attempts,
             self._retry_rng,
+        )
+
+    async def arecall_episodes(
+        self,
+        bank_id: str,
+        query: str,
+        limit: int = 5,
+        max_events_per_episode: int = 50,
+        types: list[str] | None = None,
+        query_timestamp: str | None = None,
+        trace: bool = False,
+        tags: list[str] | None = None,
+        tags_match: Literal["any", "all", "any_strict", "all_strict"] = "any",
+    ) -> AuraEpisodeRecallResponse:
+        """
+        Recall whole episodes matching a query (async — preferred over :meth:`recall_episodes`).
+
+        The Aura Memory Engine's episode recall: the answer is the *experience* a
+        query belongs to — the sequence of facts that shared entities and occurred
+        close in time — rather than the individual facts that look similar. Each
+        event carries the id of the memory it was read from, its timestamps and its
+        provenance.
+
+        Args:
+            bank_id: The memory bank ID
+            query: The question to answer with an episode
+            limit: How many episodes to return at most (default: 5)
+            max_events_per_episode: How many events each episode carries at most (default: 50)
+            types: Optional fact types to search for episode candidates. Defaults to
+                "experience" only, which is what an episode is made of.
+            query_timestamp: Optional ISO format date string used as the query-time anchor
+            trace: Enable trace output (default: False)
+            tags: Optional list of tags to filter candidate facts by
+            tags_match: How to match tags - "any", "all", "any_strict", "all_strict" (default: "any")
+
+        Returns:
+            AuraEpisodeRecallResponse with the recovered episodes and an optional trace
+        """
+        from hindsight_client_api.models import aura_episode_recall_request
+
+        request_obj = aura_episode_recall_request.AuraEpisodeRecallRequest(
+            query=query,
+            limit=limit,
+            max_events_per_episode=max_events_per_episode,
+            types=types,
+            query_timestamp=query_timestamp,
+            trace=trace,
+            tags=tags,
+            tags_match=tags_match,
+        )
+
+        return await _retry_on_capacity(
+            lambda: self._memory_api.aura_recall_episodes(bank_id, request_obj, _request_timeout=self._timeout),
+            self._max_attempts,
+            self._retry_rng,
+        )
+
+    def recall_episodes(
+        self,
+        bank_id: str,
+        query: str,
+        limit: int = 5,
+        max_events_per_episode: int = 50,
+        types: list[str] | None = None,
+        query_timestamp: str | None = None,
+        trace: bool = False,
+        tags: list[str] | None = None,
+        tags_match: Literal["any", "all", "any_strict", "all_strict"] = "any",
+    ) -> AuraEpisodeRecallResponse:
+        """
+        Recall whole episodes matching a query (sync wrapper — prefer :meth:`arecall_episodes` in async code).
+
+        Args:
+            bank_id: The memory bank ID
+            query: The question to answer with an episode
+            limit: How many episodes to return at most (default: 5)
+            max_events_per_episode: How many events each episode carries at most (default: 50)
+            types: Optional fact types to search for episode candidates. Defaults to
+                "experience" only, which is what an episode is made of.
+            query_timestamp: Optional ISO format date string used as the query-time anchor
+            trace: Enable trace output (default: False)
+            tags: Optional list of tags to filter candidate facts by
+            tags_match: How to match tags - "any", "all", "any_strict", "all_strict" (default: "any")
+
+        Returns:
+            AuraEpisodeRecallResponse with the recovered episodes and an optional trace
+        """
+        return _run_async(
+            self.arecall_episodes(
+                bank_id=bank_id,
+                query=query,
+                limit=limit,
+                max_events_per_episode=max_events_per_episode,
+                types=types,
+                query_timestamp=query_timestamp,
+                trace=trace,
+                tags=tags,
+                tags_match=tags_match,
+            )
         )
 
     async def areflect(

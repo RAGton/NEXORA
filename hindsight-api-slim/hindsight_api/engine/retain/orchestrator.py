@@ -982,6 +982,21 @@ async def _insert_facts_and_links(
         )
         log_buffer.append(f"  Causal links: {causal_link_count} links in {time.perf_counter() - step_start:.3f}s")
 
+    # Aura Memory Engine enrichment: classify facts and group experiences into
+    # episodes. This is additive and self-contained; failures are logged but do
+    # not abort the retain transaction.
+    if unit_ids:
+        try:
+            await fact_storage.apply_aura_retain_enrichment(
+                conn,
+                bank_id,
+                processed_facts,
+                unit_ids,
+                config=config,
+            )
+        except Exception:
+            logger.exception("Aura retain enrichment failed; continuing retain")
+
     # Map results back to original content items. Use processed_facts (not
     # extracted_facts) because unit_ids has 1:1 alignment with processed_facts —
     # any upstream drop between extraction and processing would otherwise cause

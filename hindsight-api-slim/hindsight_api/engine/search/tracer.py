@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 from . import types as search_types
 from .trace import (
+    AuraDiagnostics,
     EntryPoint,
     NodeVisit,
     QueryInfo,
@@ -96,6 +97,8 @@ class SearchTracer:
         self.rrf_merged: list[RRFMergeResult] = []
         self.reranked: list[RerankedResult] = []
         self.reranker_provider: str | None = None
+        # Aura Memory Engine diagnostics (Phase C). None for a standard recall.
+        self.aura: AuraDiagnostics | None = None
 
         # Tracking state
         self.current_step = 0
@@ -319,6 +322,15 @@ class SearchTracer:
                 )
             )
 
+    def set_aura_diagnostics(self, diagnostics: AuraDiagnostics) -> None:
+        """Attach Aura Memory Engine diagnostics to the trace.
+
+        The Aura recall modes (Phase C) reuse this tracer rather than bringing
+        their own, so their candidate counts, selected episodes and scores are
+        carried in the same trace object as the phases and the arm results.
+        """
+        self.aura = diagnostics
+
     def add_reranked(self, reranked_results: list[dict[str, Any]], rrf_merged: list):
         """
         Record reranked results.
@@ -427,6 +439,7 @@ class SearchTracer:
             visits=self.visits,
             summary=summary,
             final_results=final_results,
+            aura=self.aura,
         )
 
         return trace

@@ -17,6 +17,7 @@ import json
 import logging
 import uuid
 from collections.abc import Callable, Sequence
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from ....config import get_config
@@ -174,6 +175,29 @@ async def delete_observations(*, conn, fq_table: Callable[[str], str], bank_id: 
     await conn.execute(
         f"DELETE FROM {fq_table('memory_units')} WHERE bank_id = $1 AND fact_type = 'observation'",
         bank_id,
+    )
+
+
+async def update_memory_unit_episode_ids(
+    *,
+    conn,
+    fq_table: Callable[[str], str],
+    bank_id: str,
+    unit_id_to_episode_id: dict[str, str | None],
+) -> None:
+    """Set ``memory_units.episode_id`` for the given unit IDs.
+
+    This lives in the Postgres store because ``memory_units`` is a store-owned
+    table; the Aura hook decides the mapping but does not write the row.
+    """
+    if not unit_id_to_episode_id:
+        return
+
+    now = datetime.now(timezone.utc)
+    rows = [(episode_id, now, unit_id, bank_id) for unit_id, episode_id in unit_id_to_episode_id.items()]
+    await conn.executemany(
+        f"UPDATE {fq_table('memory_units')} SET episode_id = $1, updated_at = $2 WHERE id = $3 AND bank_id = $4",
+        rows,
     )
 
 

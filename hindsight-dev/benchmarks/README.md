@@ -92,6 +92,30 @@ uv run python -m benchmarks.multimodal_retain report benchmarks/results/multimod
 - `--out PATH` - Where to write the artifact
 - `--keep-banks` - Leave the benchmark banks behind for inspection
 
+### Experience Recovery
+
+Does a question about an incident come back as the incident? Compares standard
+recall (which answers with the facts that look like the question) against Aura
+episode recall (which answers with the whole incident) over the same authored
+corpus. See [`experience_recovery/README.md`](experience_recovery/README.md) for
+the corpus, the metrics, the recorded baseline and the caveats.
+
+No server, no LLM key and no network: the engine runs in-process on an embedded
+Postgres with local embeddings and a mock LLM whose extraction is the corpus.
+
+```bash
+cd hindsight-dev
+uv run python -m benchmarks.experience_recovery run --out benchmarks/results/experience_recovery/local.json
+
+# re-render a saved artifact, no queries
+uv run python -m benchmarks.experience_recovery report benchmarks/experience_recovery/baseline_report.json
+```
+
+**Options:**
+- `--build LABEL` - Label recorded in the artifact
+- `--out PATH` - Where to write the artifact
+- `--keep-bank` - Leave the benchmark bank behind for inspection
+
 ### Token Counting (micro)
 
 Measures the token counting recall does per candidate fact, chunk and

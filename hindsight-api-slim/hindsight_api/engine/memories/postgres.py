@@ -43,6 +43,7 @@ from .base import (
     DocumentTags,
     EntityPrunePassResult,
     EntityResolverHandle,
+    EpisodeUnit,
     ExistingChunk,
     MemoriesExtension,
     MemoryLocation,
@@ -62,7 +63,7 @@ from .base import (
 from .pg import admin as pg_admin
 from .pg import banks as pg_banks
 from .pg import consolidation as pg_consolidation
-from .pg import counts, curation, documents, engine_curation, graph, reads, writes
+from .pg import counts, curation, documents, engine_curation, episodes, graph, reads, writes
 from .pg import expand as pg_expand
 from .pg import links as pg_links
 from .pg import retain as pg_retain
@@ -121,6 +122,33 @@ class PostgresMemories(MemoriesExtension):
 
     async def update_memories(self, bank_id: str, patches: list[MemoryPatch]) -> None:
         """No-op: the caller's UPDATE already wrote the row it holds open."""
+
+    async def apply_aura_retain_enrichment(
+        self,
+        *,
+        conn,
+        bank_id: str,
+        processed_facts: list["ProcessedFact"],
+        unit_ids: list[str],
+        config: Any | None = None,
+    ) -> None:
+        """Run Aura Memory Engine enrichment and link episodes to memory units."""
+        from ..aura.retain_hook import apply_aura_retain_enrichment as _aura_enrich
+
+        unit_id_to_episode_id = await _aura_enrich(
+            conn,
+            bank_id,
+            processed_facts,
+            unit_ids,
+            config=config,
+        )
+        if unit_id_to_episode_id:
+            await writes.update_memory_unit_episode_ids(
+                conn=conn,
+                fq_table=fq_store_table,
+                bank_id=bank_id,
+                unit_id_to_episode_id=unit_id_to_episode_id,
+            )
 
     # ------------------------------------------------------------------ recall
 
@@ -354,6 +382,16 @@ class PostgresMemories(MemoriesExtension):
 
     async def get_memories(self, *, conn, fq_table, bank_id: str, unit_ids: list[str]) -> list[StoredMemory]:
         return await reads.get_memories(conn=conn, fq_table=fq_store_table, bank_id=bank_id, unit_ids=unit_ids)
+
+    async def get_episode_ids_for_units(self, *, conn, fq_table, bank_id: str, unit_ids: list[str]) -> dict[str, str]:
+        return await episodes.get_episode_ids_for_units(
+            conn=conn, fq_table=fq_store_table, bank_id=bank_id, unit_ids=unit_ids
+        )
+
+    async def get_episode_units(self, *, conn, fq_table, bank_id: str, episode_ids: list[str]) -> list[EpisodeUnit]:
+        return await episodes.get_episode_units(
+            conn=conn, fq_table=fq_store_table, bank_id=bank_id, episode_ids=episode_ids
+        )
 
     async def scan_memories(
         self,

@@ -2665,6 +2665,75 @@
         }
       }
     },
+    "/v1/default/banks/{bank_id}/aura/recall/episodes": {
+      "post": {
+        "tags": [
+          "Memory"
+        ],
+        "summary": "Recall an experience as a whole episode",
+        "description": "Retrieve the EPISODES a query belongs to, rather than the individual facts that look similar.\n\nAn episode is a sequence of experience facts that shared entities and occurred close in time. The candidates come from the same retrieval arms standard recall uses \u2014 semantic, keyword, graph and temporal \u2014 but the answer is the episode each candidate belongs to, reconstructed whole: its events in chronological order, each carrying the id of the memory it was read from, its timestamps and its provenance.\n\nThis endpoint is additive. `POST /v1/default/banks/{bank_id}/memories/recall` is unchanged.\n\nEvery event is a stored fact with a reference back to the memory it came from. The ordering is a relationship the episode asserts, and the episode's `summary` is whatever was stored with it \u2014 accumulated mechanically from its facts, not an LLM-written narrative. Events with no timestamp come last, because their place in the sequence is unknown.",
+        "operationId": "aura_recall_episodes",
+        "parameters": [
+          {
+            "name": "bank_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bank Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuraEpisodeRecallRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuraEpisodeRecallResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/default/banks/{bank_id}/reflect": {
       "post": {
         "tags": [
@@ -11444,6 +11513,600 @@
         ],
         "title": "AuditLogSummary",
         "description": "An audit log entry without its request/response bodies, as the list returns it."
+      },
+      "AuraEpisodeEventResponse": {
+        "properties": {
+          "memory_id": {
+            "type": "string",
+            "title": "Memory Id",
+            "description": "Id of the memory this event was read from. The event IS that stored fact, not a copy of it."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The stored fact's text."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "Fact type of the memory (world, experience, observation)."
+          },
+          "occurred_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred Start",
+            "description": "ISO date the event started, when the fact carries one."
+          },
+          "occurred_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred End",
+            "description": "ISO date the event ended, when the fact carries one."
+          },
+          "mentioned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentioned At",
+            "description": "ISO date the fact was mentioned, when it carries one."
+          },
+          "event_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Date",
+            "description": "ISO date the fact's own event date, when it carries one."
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id",
+            "description": "Document the fact came from."
+          },
+          "chunk_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Id",
+            "description": "Chunk the fact was extracted from."
+          },
+          "entities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entities",
+            "description": "Entity names linked to this event."
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provenance",
+            "description": "Where this event came from, as recorded when it was retained: `kind` (declared, extracted, observed, inferred, verified), `confidence`, `source_document_id` and `attachment_ids`. Absent when the fact carries no provenance."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence",
+            "description": "Provenance confidence of this event (0-1). The confidence of how the fact was obtained, not of its truth."
+          },
+          "memory_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kind",
+            "description": "Aura's classification of the fact (preference, technical, experience, decision, transient, state_change, disposable)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "memory_id",
+          "text"
+        ],
+        "title": "AuraEpisodeEventResponse",
+        "description": "One event of a recovered episode.",
+        "example": {
+          "confidence": 0.8,
+          "entities": [
+            "Proxmox"
+          ],
+          "memory_id": "123e4567-e89b-12d3-a456-426614174000",
+          "memory_kind": "experience",
+          "occurred_end": "2026-11-01T10:05:00Z",
+          "occurred_start": "2026-11-01T10:05:00Z",
+          "provenance": {
+            "confidence": 0.8,
+            "kind": "observed"
+          },
+          "text": "The Proxmox backup job failed with a checksum error.",
+          "type": "experience"
+        }
+      },
+      "AuraEpisodeRecallRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "description": "The question to answer with an episode."
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "description": "How many episodes to return at most, best-scoring first.",
+            "default": 5
+          },
+          "max_events_per_episode": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Max Events Per Episode",
+            "description": "How many events each returned episode carries at most. The oldest events come first.",
+            "default": 50
+          },
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Types",
+            "description": "Fact types to search for episode candidates. Defaults to `experience` only, which is what an episode is made of. Same values as the standard recall endpoint."
+          },
+          "query_timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query Timestamp",
+            "description": "ISO format date string (e.g., '2026-11-01T10:00:00'). Used as the query-time anchor for relative temporal expressions and recency scoring."
+          },
+          "trace": {
+            "type": "boolean",
+            "title": "Trace",
+            "description": "Whether to return the retrieval trace (candidates, selected episodes, per-arm counts and timings).",
+            "default": false
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags",
+            "description": "Filter candidate facts by tags. If not specified, all facts are searched."
+          },
+          "tags_match": {
+            "type": "string",
+            "enum": [
+              "any",
+              "all",
+              "any_strict",
+              "all_strict",
+              "exact"
+            ],
+            "title": "Tags Match",
+            "description": "How to match tags: 'any' (OR, includes untagged), 'all' (AND, includes untagged), 'any_strict' (OR, excludes untagged), 'all_strict' (AND, excludes untagged).",
+            "default": "any"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "AuraEpisodeRecallRequest",
+        "description": "Request model for the Aura episode recall endpoint.",
+        "example": {
+          "limit": 5,
+          "max_events_per_episode": 50,
+          "query": "What was the problem we had with the Proxmox server and how did we solve it?",
+          "trace": true
+        }
+      },
+      "AuraEpisodeRecallResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "description": "The query that was answered."
+          },
+          "bank_id": {
+            "type": "string",
+            "title": "Bank Id",
+            "description": "Bank the episodes were read from."
+          },
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/AuraEpisodeResponse"
+            },
+            "type": "array",
+            "title": "Episodes",
+            "description": "The recovered episodes, best-scoring first. Empty when nothing matched."
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count",
+            "description": "How many episodes the retrieval arms surfaced, before the limit was applied."
+          },
+          "total_events": {
+            "type": "integer",
+            "title": "Total Events",
+            "description": "How many events the returned episodes carry in total."
+          },
+          "trace": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace",
+            "description": "Retrieval trace: per-arm counts, candidate and selected episodes, scores and timings."
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "bank_id",
+          "candidate_count",
+          "total_events"
+        ],
+        "title": "AuraEpisodeRecallResponse",
+        "description": "Response model for the Aura episode recall endpoint.",
+        "example": {
+          "bank_id": "my-bank",
+          "candidate_count": 3,
+          "episodes": [
+            {
+              "bank_id": "my-bank",
+              "ended_at": "2026-11-01T11:30:00Z",
+              "episode_id": "ep_1f2e3d4c5b6a7988",
+              "event_count": 1,
+              "events": [
+                {
+                  "memory_id": "123e4567-e89b-12d3-a456-426614174000",
+                  "text": "The Proxmox backup job failed with a checksum error.",
+                  "type": "experience"
+                }
+              ],
+              "retrieval_score": 0.82,
+              "started_at": "2026-11-01T10:00:00Z",
+              "title": "Proxmox backup failure"
+            }
+          ],
+          "query": "What was the problem we had with the Proxmox server and how did we solve it?",
+          "total_events": 1
+        }
+      },
+      "AuraEpisodeResponse": {
+        "properties": {
+          "episode_id": {
+            "type": "string",
+            "title": "Episode Id",
+            "description": "Id of the episode."
+          },
+          "bank_id": {
+            "type": "string",
+            "title": "Bank Id",
+            "description": "Bank the episode belongs to."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Episode title, as recorded when the episode was grouped."
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary",
+            "description": "The summary stored with the episode. It is accumulated mechanically from the episode's facts when they are grouped \u2014 it is NOT an LLM-written narrative, and it is not a claim that the events form a coherent story."
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal",
+            "description": "The session goal the episode was grouped under, when the retain call supplied one."
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome",
+            "description": "Recorded outcome of the episode, when the episode was closed with one."
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At",
+            "description": "ISO start of the episode's time span."
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At",
+            "description": "ISO end of the episode's time span."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "Episode status (open, closed)."
+          },
+          "entities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entities",
+            "description": "Entity names appearing in the episode's events."
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuraEpisodeEventResponse"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "The episode's events, oldest first. Events with no timestamp come last: their position in the sequence is unknown, so it is not invented."
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/AuraEpisodeEventResponse"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "description": "The subset of `events` classified as decisions."
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/AuraEpisodeEventResponse"
+            },
+            "type": "array",
+            "title": "Outcomes",
+            "description": "The subset of `events` classified as state changes."
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provenance",
+            "description": "The episode's provenance summary: the kinds its events carry, the documents they came from, and its mean confidence."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence",
+            "description": "Mean provenance confidence over the episode's events (0-1). Absent when no event carries one."
+          },
+          "retrieval_score": {
+            "type": "number",
+            "title": "Retrieval Score",
+            "description": "How well this episode matched the query (0-1). Combines the retrieval arms, entity overlap, temporal proximity and completeness."
+          },
+          "score_breakdown": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Breakdown",
+            "description": "The episode's score, split into its components (arm, entity, temporal, completeness)."
+          },
+          "matched_memory_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Memory Ids",
+            "description": "Ids of the facts the query matched directly \u2014 the evidence that surfaced this episode."
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count",
+            "description": "How many events the episode carries in this response."
+          },
+          "events_truncated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Events Truncated",
+            "description": "Whether the episode's events were cut short by `max_events_per_episode`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "episode_id",
+          "bank_id",
+          "retrieval_score",
+          "event_count"
+        ],
+        "title": "AuraEpisodeResponse",
+        "description": "A recovered episode, with its events in chronological order.",
+        "example": {
+          "bank_id": "my-bank",
+          "ended_at": "2026-11-01T11:30:00Z",
+          "entities": [
+            "Proxmox"
+          ],
+          "episode_id": "ep_1f2e3d4c5b6a7988",
+          "event_count": 1,
+          "events": [
+            {
+              "memory_id": "123e4567-e89b-12d3-a456-426614174000",
+              "occurred_start": "2026-11-01T10:05:00Z",
+              "text": "The Proxmox backup job failed with a checksum error.",
+              "type": "experience"
+            }
+          ],
+          "goal": "Restore the nightly backup job",
+          "retrieval_score": 0.82,
+          "started_at": "2026-11-01T10:00:00Z",
+          "status": "closed",
+          "title": "Proxmox backup failure"
+        }
       },
       "BackgroundResponse": {
         "properties": {

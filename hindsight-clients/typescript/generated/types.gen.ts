@@ -221,6 +221,328 @@ export type AuditLogSummary = {
 };
 
 /**
+ * AuraEpisodeEventResponse
+ *
+ * One event of a recovered episode.
+ */
+export type AuraEpisodeEventResponse = {
+  /**
+   * Memory Id
+   *
+   * Id of the memory this event was read from. The event IS that stored fact, not a copy of it.
+   */
+  memory_id: string;
+  /**
+   * Text
+   *
+   * The stored fact's text.
+   */
+  text: string;
+  /**
+   * Type
+   *
+   * Fact type of the memory (world, experience, observation).
+   */
+  type?: string | null;
+  /**
+   * Occurred Start
+   *
+   * ISO date the event started, when the fact carries one.
+   */
+  occurred_start?: string | null;
+  /**
+   * Occurred End
+   *
+   * ISO date the event ended, when the fact carries one.
+   */
+  occurred_end?: string | null;
+  /**
+   * Mentioned At
+   *
+   * ISO date the fact was mentioned, when it carries one.
+   */
+  mentioned_at?: string | null;
+  /**
+   * Event Date
+   *
+   * ISO date the fact's own event date, when it carries one.
+   */
+  event_date?: string | null;
+  /**
+   * Document Id
+   *
+   * Document the fact came from.
+   */
+  document_id?: string | null;
+  /**
+   * Chunk Id
+   *
+   * Chunk the fact was extracted from.
+   */
+  chunk_id?: string | null;
+  /**
+   * Entities
+   *
+   * Entity names linked to this event.
+   */
+  entities?: Array<string> | null;
+  /**
+   * Provenance
+   *
+   * Where this event came from, as recorded when it was retained: `kind` (declared, extracted, observed, inferred, verified), `confidence`, `source_document_id` and `attachment_ids`. Absent when the fact carries no provenance.
+   */
+  provenance?: {
+    [key: string]: unknown;
+  } | null;
+  /**
+   * Confidence
+   *
+   * Provenance confidence of this event (0-1). The confidence of how the fact was obtained, not of its truth.
+   */
+  confidence?: number | null;
+  /**
+   * Memory Kind
+   *
+   * Aura's classification of the fact (preference, technical, experience, decision, transient, state_change, disposable).
+   */
+  memory_kind?: string | null;
+};
+
+/**
+ * AuraEpisodeRecallRequest
+ *
+ * Request model for the Aura episode recall endpoint.
+ */
+export type AuraEpisodeRecallRequest = {
+  /**
+   * Query
+   *
+   * The question to answer with an episode.
+   */
+  query: string;
+  /**
+   * Limit
+   *
+   * How many episodes to return at most, best-scoring first.
+   */
+  limit?: number;
+  /**
+   * Max Events Per Episode
+   *
+   * How many events each returned episode carries at most. The oldest events come first.
+   */
+  max_events_per_episode?: number;
+  /**
+   * Types
+   *
+   * Fact types to search for episode candidates. Defaults to `experience` only, which is what an episode is made of. Same values as the standard recall endpoint.
+   */
+  types?: Array<string> | null;
+  /**
+   * Query Timestamp
+   *
+   * ISO format date string (e.g., '2026-11-01T10:00:00'). Used as the query-time anchor for relative temporal expressions and recency scoring.
+   */
+  query_timestamp?: string | null;
+  /**
+   * Trace
+   *
+   * Whether to return the retrieval trace (candidates, selected episodes, per-arm counts and timings).
+   */
+  trace?: boolean;
+  /**
+   * Tags
+   *
+   * Filter candidate facts by tags. If not specified, all facts are searched.
+   */
+  tags?: Array<string> | null;
+  /**
+   * Tags Match
+   *
+   * How to match tags: 'any' (OR, includes untagged), 'all' (AND, includes untagged), 'any_strict' (OR, excludes untagged), 'all_strict' (AND, excludes untagged).
+   */
+  tags_match?: "any" | "all" | "any_strict" | "all_strict" | "exact";
+};
+
+/**
+ * AuraEpisodeRecallResponse
+ *
+ * Response model for the Aura episode recall endpoint.
+ */
+export type AuraEpisodeRecallResponse = {
+  /**
+   * Query
+   *
+   * The query that was answered.
+   */
+  query: string;
+  /**
+   * Bank Id
+   *
+   * Bank the episodes were read from.
+   */
+  bank_id: string;
+  /**
+   * Episodes
+   *
+   * The recovered episodes, best-scoring first. Empty when nothing matched.
+   */
+  episodes?: Array<AuraEpisodeResponse>;
+  /**
+   * Candidate Count
+   *
+   * How many episodes the retrieval arms surfaced, before the limit was applied.
+   */
+  candidate_count: number;
+  /**
+   * Total Events
+   *
+   * How many events the returned episodes carry in total.
+   */
+  total_events: number;
+  /**
+   * Trace
+   *
+   * Retrieval trace: per-arm counts, candidate and selected episodes, scores and timings.
+   */
+  trace?: {
+    [key: string]: unknown;
+  } | null;
+};
+
+/**
+ * AuraEpisodeResponse
+ *
+ * A recovered episode, with its events in chronological order.
+ */
+export type AuraEpisodeResponse = {
+  /**
+   * Episode Id
+   *
+   * Id of the episode.
+   */
+  episode_id: string;
+  /**
+   * Bank Id
+   *
+   * Bank the episode belongs to.
+   */
+  bank_id: string;
+  /**
+   * Title
+   *
+   * Episode title, as recorded when the episode was grouped.
+   */
+  title?: string | null;
+  /**
+   * Summary
+   *
+   * The summary stored with the episode. It is accumulated mechanically from the episode's facts when they are grouped — it is NOT an LLM-written narrative, and it is not a claim that the events form a coherent story.
+   */
+  summary?: string | null;
+  /**
+   * Goal
+   *
+   * The session goal the episode was grouped under, when the retain call supplied one.
+   */
+  goal?: string | null;
+  /**
+   * Outcome
+   *
+   * Recorded outcome of the episode, when the episode was closed with one.
+   */
+  outcome?: string | null;
+  /**
+   * Started At
+   *
+   * ISO start of the episode's time span.
+   */
+  started_at?: string | null;
+  /**
+   * Ended At
+   *
+   * ISO end of the episode's time span.
+   */
+  ended_at?: string | null;
+  /**
+   * Status
+   *
+   * Episode status (open, closed).
+   */
+  status?: string | null;
+  /**
+   * Entities
+   *
+   * Entity names appearing in the episode's events.
+   */
+  entities?: Array<string> | null;
+  /**
+   * Events
+   *
+   * The episode's events, oldest first. Events with no timestamp come last: their position in the sequence is unknown, so it is not invented.
+   */
+  events?: Array<AuraEpisodeEventResponse>;
+  /**
+   * Decisions
+   *
+   * The subset of `events` classified as decisions.
+   */
+  decisions?: Array<AuraEpisodeEventResponse>;
+  /**
+   * Outcomes
+   *
+   * The subset of `events` classified as state changes.
+   */
+  outcomes?: Array<AuraEpisodeEventResponse>;
+  /**
+   * Provenance
+   *
+   * The episode's provenance summary: the kinds its events carry, the documents they came from, and its mean confidence.
+   */
+  provenance?: {
+    [key: string]: unknown;
+  } | null;
+  /**
+   * Confidence
+   *
+   * Mean provenance confidence over the episode's events (0-1). Absent when no event carries one.
+   */
+  confidence?: number | null;
+  /**
+   * Retrieval Score
+   *
+   * How well this episode matched the query (0-1). Combines the retrieval arms, entity overlap, temporal proximity and completeness.
+   */
+  retrieval_score: number;
+  /**
+   * Score Breakdown
+   *
+   * The episode's score, split into its components (arm, entity, temporal, completeness).
+   */
+  score_breakdown?: {
+    [key: string]: number;
+  } | null;
+  /**
+   * Matched Memory Ids
+   *
+   * Ids of the facts the query matched directly — the evidence that surfaced this episode.
+   */
+  matched_memory_ids?: Array<string> | null;
+  /**
+   * Event Count
+   *
+   * How many events the episode carries in this response.
+   */
+  event_count: number;
+  /**
+   * Events Truncated
+   *
+   * Whether the episode's events were cut short by `max_events_per_episode`.
+   */
+  events_truncated?: boolean | null;
+};
+
+/**
  * BackgroundResponse
  *
  * Response model for background update. Deprecated: use MissionResponse instead.
@@ -10216,6 +10538,43 @@ export type RecallMemoriesResponses = {
 };
 
 export type RecallMemoriesResponse = RecallMemoriesResponses[keyof RecallMemoriesResponses];
+
+export type AuraRecallEpisodesData = {
+  body: AuraEpisodeRecallRequest;
+  headers?: {
+    /**
+     * Authorization
+     */
+    authorization?: string | null;
+  };
+  path: {
+    /**
+     * Bank Id
+     */
+    bank_id: string;
+  };
+  query?: never;
+  url: "/v1/default/banks/{bank_id}/aura/recall/episodes";
+};
+
+export type AuraRecallEpisodesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AuraRecallEpisodesError = AuraRecallEpisodesErrors[keyof AuraRecallEpisodesErrors];
+
+export type AuraRecallEpisodesResponses = {
+  /**
+   * Successful Response
+   */
+  200: AuraEpisodeRecallResponse;
+};
+
+export type AuraRecallEpisodesResponse =
+  AuraRecallEpisodesResponses[keyof AuraRecallEpisodesResponses];
 
 export type ReflectData = {
   body: ReflectRequest;

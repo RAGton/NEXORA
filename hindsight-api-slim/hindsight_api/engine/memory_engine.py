@@ -715,6 +715,7 @@ if TYPE_CHECKING:
     from ..webhooks.url_guard import GuardedWebhookClient
     from . import bank_aliases as bank_aliases_mod
     from .audit import AuditLogEntry, AuditLogListResponse, AuditLogStatsResponse, AuditLogSummary
+    from .aura.recall.episodes import AuraEpisodeRecallResult
     from .memories import MemoriesExtension, MemoryScopeWatermark, ReflectFreshness
     from .memories.base import AttachmentRef, EntityResolverHandle, StoredMemory
     from .observation_tree import TreeFolder
@@ -11730,6 +11731,257 @@ class MemoryEngine(MemoryEngineInterface):
             if not request.quiet:
                 logger.error("\n" + "\n".join(log_buffer), exc_info=True)
             raise RuntimeError(f"Failed to search memories ({type(e).__name__}): {e!r}") from e
+
+    async def recall_episodes_async(
+        self,
+        bank_id: str,
+        query: str,
+        *,
+        limit: int = 5,
+        max_events_per_episode: int = 50,
+        question_date: datetime | None = None,
+        enable_trace: bool = False,
+        fact_type: list[str] | None = None,
+        request_context: "RequestContext",
+        tags: list[str] | None = None,
+        tags_match: TagsMatch = "any",
+    ) -> "AuraEpisodeRecallResult":
+        """Recall whole episodes matching a query (Aura Memory Engine, Phase C).
+
+        The Aura counterpart of :meth:`recall_async`. The candidates come from the
+        same arms standard recall uses — semantic, BM25, graph, temporal — but the
+        answer is the *episode* each candidate belongs to, reconstructed whole:
+        its events in chronological order, each carrying the memory it came from.
+
+        Standard recall is untouched by this method; it shares the retrieval
+        machinery, not the code path.
+
+        Args:
+            bank_id: Bank to recall from.
+            query: The recall query.
+            limit: How many episodes to return.
+            max_events_per_episode: How many events each returned episode carries.
+            question_date: Optional as-of anchor for relative dates and recency.
+            enable_trace: Whether to return the trace.
+            fact_type: Fact types to search. Defaults to experience facts only,
+                       which is what an episode is made of.
+            request_context: Request context for authentication.
+            tags: Optional visibility scope filter.
+            tags_match: How to match tags.
+
+        Returns:
+            An :class:`AuraEpisodeRecallResult` holding the recovered episodes.
+        """
+        import time
+
+        from .aura.recall.episodes import (
+            AuraEpisodeRecallResult,
+            assemble_episode,
+            build_candidates,
+            fuse_arm_candidates,
+        )
+        from .search.trace import AuraDiagnostics, AuraEpisodeTrace
+
+        await self._authenticate_tenant(request_context)
+        request_context.raise_if_cancelled()
+
+        query = sanitize_text(query) or ""
+        query = _truncate_query_to_token_limit(
+            query,
+            get_config().recall_max_query_tokens,
+            log_prefix=f"[EPISODE RECALL {bank_id[:8]}] ",
+        )
+        if not query.strip():
+            return AuraEpisodeRecallResult(bank_id=bank_id, query=query, episodes=[])
+
+        await self._require_bank_exists(bank_id)
+
+        budget_config_dict = await self._config_resolver.get_bank_config(bank_id, request_context)
+        enable_text_search = bool(budget_config_dict.get("enable_text_search", True))
+        enable_temporal_retrieval = bool(budget_config_dict.get("enable_temporal_retrieval", True))
+        enable_graph_retrieval = bool(budget_config_dict.get("enable_graph_retrieval", True))
+
+        # An episode is made of experience facts, so experience is the default
+        # fact type. A caller can widen it, but it is not widened silently.
+        fact_types = [ft for ft in (fact_type or ["experience"]) if ft != "opinion"]
+        if not fact_types:
+            return AuraEpisodeRecallResult(bank_id=bank_id, query=query, episodes=[])
+
+        from .search.retrieval import resolve_temporal_constraint, retrieve_all_fact_types_parallel
+
+        query_embedding, temporal_constraint = await asyncio.gather(
+            embedding_utils.generate_embeddings_batch(self.embeddings, [query], input_type="query"),
+            resolve_temporal_constraint(
+                query,
+                temporal_window=None,
+                enable_temporal_retrieval=enable_temporal_retrieval,
+                question_date=question_date,
+                query_analyzer=self.query_analyzer,
+            ),
+        )
+        query_embedding = query_embedding[0]
+
+        backend = await self._get_read_backend()
+        budget = max(limit * 10, 30)
+
+        retrieval_start = time.perf_counter()
+        multi_result = await retrieve_all_fact_types_parallel(
+            backend,
+            query,
+            str(query_embedding),
+            bank_id,
+            fact_types,
+            budget,
+            question_date,
+            self.query_analyzer,
+            tags=tags,
+            tags_match=tags_match,
+            temporal_window=(
+                TemporalWindow.model_construct(start=temporal_constraint[0], end=temporal_constraint[1])
+                if temporal_constraint is not None
+                else None
+            ),
+            temporal_resolved=True,
+            enable_text_search=enable_text_search,
+            enable_temporal_retrieval=enable_temporal_retrieval,
+            enable_graph_retrieval=enable_graph_retrieval,
+        )
+        retrieval_seconds = time.perf_counter() - retrieval_start
+
+        # Collect the arms of every requested fact type into one list each, so
+        # the fusion below sees the same four lists standard recall fuses.
+        arm_results: list[list] = []
+        arm_names: list[str] = ["semantic", "bm25", "graph", "temporal"]
+        per_fact_type = multi_result.results_by_fact_type
+        for index, arm_name in enumerate(arm_names):
+            arm: list = []
+            for ft in fact_types:
+                result = per_fact_type.get(ft)
+                if result is None:
+                    continue
+                arm.extend(getattr(result, arm_name, None) or [])
+            arm_results.append(arm)
+
+        arm_scores = fuse_arm_candidates(arm_results)
+
+        # From here on the work is Aura's own: which episodes did the arms
+        # surface, and what is the whole of each of them.
+        expand_start = time.perf_counter()
+        from .aura.store import fetch_episodes
+        from .memories import get_memories
+
+        store = get_memories()
+        candidate_unit_ids = list(arm_scores.keys())
+
+        async with acquire_with_retry(backend) as conn:
+            unit_to_episode = await store.get_episode_ids_for_units(
+                conn=conn, fq_table=fq_table, bank_id=bank_id, unit_ids=candidate_unit_ids
+            )
+            episode_ids = list(dict.fromkeys(unit_to_episode.values()))
+            episode_rows = await fetch_episodes(conn, bank_id, episode_ids)
+            episodes = {row.episode_id: row for row in episode_rows}
+
+            units: list = []
+            if episode_ids:
+                units = await store.get_episode_units(
+                    conn=conn, fq_table=fq_table, bank_id=bank_id, episode_ids=episode_ids
+                )
+            entity_map: dict[str, list[dict[str, str]]] = {}
+            if units:
+                entity_map = await store.entity_map_for_units(
+                    conn=conn, fq_table=fq_table, bank_id=bank_id, unit_ids=[u.unit_id for u in units]
+                )
+        expand_seconds = time.perf_counter() - expand_start
+
+        units_by_episode: dict[str, list] = {}
+        for unit in units:
+            units_by_episode.setdefault(unit.episode_id, []).append(unit)
+
+        now = _recall_scoring_now(question_date)
+        config = get_config()
+        candidates = build_candidates(
+            unit_to_episode=unit_to_episode,
+            arm_scores=arm_scores,
+            episodes=episodes,
+            units_by_episode=units_by_episode,
+            entity_map=entity_map,
+            query=query,
+            now=now,
+            temporal_constraint=temporal_constraint,
+            recency_function=config.recency_decay_function,
+            recency_linear_window_days=config.recency_decay_linear_window_days,
+            recency_halflife_days=config.recency_decay_halflife_days,
+        )
+
+        recovered = []
+        for candidate in candidates[: max(0, limit)]:
+            episode = episodes.get(candidate.episode_id)
+            if episode is None:
+                continue
+            recovered.append(
+                assemble_episode(
+                    episode,
+                    units_by_episode.get(candidate.episode_id, []),
+                    entity_map,
+                    candidate,
+                    max_events=max_events_per_episode,
+                )
+            )
+
+        trace_dict = None
+        if enable_trace:
+            from .search.tracer import SearchTracer
+
+            tracer = SearchTracer(query, budget, 0, tags=tags, tags_match=tags_match, query_timestamp=now)
+            tracer.start()
+            tracer.record_query_embedding(query_embedding)
+            tracer.add_phase_metric("parallel_retrieval", retrieval_seconds)
+            tracer.add_phase_metric("episode_expansion", expand_seconds)
+            tracer.set_aura_diagnostics(
+                AuraDiagnostics(
+                    mode="episodes",
+                    candidate_episodes=len(candidates),
+                    selected_episodes=len(recovered),
+                    retrieved_events=sum(ep.event_count for ep in recovered),
+                    arms={name: len(arm) for name, arm in zip(arm_names, arm_results, strict=False)},
+                    episodes=[
+                        AuraEpisodeTrace(
+                            episode_id=ep.episode_id,
+                            retrieval_score=ep.retrieval_score,
+                            score_breakdown=ep.score_breakdown,
+                            event_count=ep.event_count,
+                            matched_memory_ids=ep.matched_memory_ids,
+                        )
+                        for ep in recovered
+                    ],
+                )
+            )
+            tracer.add_phase_metric(
+                "episode_recall_total",
+                retrieval_seconds + expand_seconds,
+                {"episodes": len(recovered)},
+            )
+            trace = tracer.finalize(
+                [
+                    {
+                        "id": ep.episode_id,
+                        "text": ep.title or ep.summary or "",
+                        "retrieval_score": ep.retrieval_score,
+                        "event_count": ep.event_count,
+                    }
+                    for ep in recovered
+                ]
+            )
+            trace_dict = trace.to_dict()
+
+        return AuraEpisodeRecallResult(
+            bank_id=bank_id,
+            query=query,
+            episodes=recovered,
+            candidate_count=len(candidates),
+            total_events=sum(ep.event_count for ep in recovered),
+            trace=trace_dict,
+        )
 
     async def get_document(
         self,

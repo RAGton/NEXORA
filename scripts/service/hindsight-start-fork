@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# hindsight-start-fork — starts the Hindsight API from the local checkout
+# (hindsight-auradesk) instead of the official PyPI distribution.
+#
+# Usage: hindsight-start-fork [profile]   (default: local)
+#
+# It runs `hindsight-embed daemon start` from the fork's dedicated service
+# virtualenv, which supervises the embedded pg0 instance
+# (pg0://hindsight-embed-<profile>) and the API on the profile's port (8919).
+# The profile env file (~/.hindsight/profiles/<profile>.env) is read-only here:
+# LLM provider/model, embeddings provider/model and port are the official ones.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=hindsight-fork-lib.sh
+source "$SCRIPT_DIR/hindsight-fork-lib.sh"
+
+SERVICE_PROFILE="${1:-local}"
+export HINDSIGHT_SERVICE_PROFILE="$SERVICE_PROFILE"
+
+log "=== start (fork) | perfil=$SERVICE_PROFILE ==="
+
+preflight_environment
+preflight_profile
+
+RESOLVED="$("$SERVICE_VENV/bin/python" - <<'PY'
+from hindsight_embed.daemon_embed_manager import DaemonEmbedManager
+print("\t".join(DaemonEmbedManager()._find_api_command("1.3.0")))
+PY
+)"
+
+record_state "starting" "$RESOLVED"
+
+# The daemon supervises the API; `daemon start` returns once the API answers.
+exec "$SERVICE_VENV/bin/hindsight-embed" -p "$SERVICE_PROFILE" daemon start

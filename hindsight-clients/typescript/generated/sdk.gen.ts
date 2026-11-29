@@ -14,6 +14,9 @@ import type {
   AuditLogStatsData,
   AuditLogStatsErrors,
   AuditLogStatsResponses,
+  AuraRecallEpisodesData,
+  AuraRecallEpisodesErrors,
+  AuraRecallEpisodesResponses,
   CancelKnowledgeBankOperationData,
   CancelKnowledgeBankOperationErrors,
   CancelKnowledgeBankOperationResponses,
@@ -917,6 +920,33 @@ export const recallMemories = <ThrowOnError extends boolean = false>(
 ) =>
   (options.client ?? client).post<RecallMemoriesResponses, RecallMemoriesErrors, ThrowOnError>({
     url: "/v1/default/banks/{bank_id}/memories/recall",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Recall an experience as a whole episode
+ *
+ * Retrieve the EPISODES a query belongs to, rather than the individual facts that look similar.
+ *
+ * An episode is a sequence of experience facts that shared entities and occurred close in time. The candidates come from the same retrieval arms standard recall uses — semantic, keyword, graph and temporal — but the answer is the episode each candidate belongs to, reconstructed whole: its events in chronological order, each carrying the id of the memory it was read from, its timestamps and its provenance.
+ *
+ * This endpoint is additive. `POST /v1/default/banks/{bank_id}/memories/recall` is unchanged.
+ *
+ * Every event is a stored fact with a reference back to the memory it came from. The ordering is a relationship the episode asserts, and the episode's `summary` is whatever was stored with it — accumulated mechanically from its facts, not an LLM-written narrative. Events with no timestamp come last, because their place in the sequence is unknown.
+ */
+export const auraRecallEpisodes = <ThrowOnError extends boolean = false>(
+  options: Options<AuraRecallEpisodesData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    AuraRecallEpisodesResponses,
+    AuraRecallEpisodesErrors,
+    ThrowOnError
+  >({
+    url: "/v1/default/banks/{bank_id}/aura/recall/episodes",
     ...options,
     headers: {
       "Content-Type": "application/json",

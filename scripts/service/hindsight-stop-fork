@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# hindsight-stop-fork — stops the Hindsight API started by hindsight-start-fork.
+#
+# Usage: hindsight-stop-fork [profile]   (default: local)
+#
+# It stops the API supervised by the fork's `hindsight-embed` daemon and, with
+# it, the embedded pg0 instance. The data directory
+# (~/.pg0/instances/hindsight-embed-<profile>) is left untouched.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=hindsight-fork-lib.sh
+source "$SCRIPT_DIR/hindsight-fork-lib.sh"
+
+SERVICE_PROFILE="${1:-local}"
+export HINDSIGHT_SERVICE_PROFILE="$SERVICE_PROFILE"
+
+log "=== stop (fork) | perfil=$SERVICE_PROFILE ==="
+
+[ -x "$SERVICE_VENV/bin/hindsight-embed" ] || fail "executável hindsight-embed ausente no ambiente de serviço"
+
+record_state "stopping" "$SERVICE_VENV/bin/hindsight-embed"
+
+exec "$SERVICE_VENV/bin/hindsight-embed" -p "$SERVICE_PROFILE" daemon stop
