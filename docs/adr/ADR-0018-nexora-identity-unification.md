@@ -831,6 +831,7 @@ schema. Nenhum rename de objeto.
 | `hindsight-api-slim` | 1.3.0 |
 | Ocorrencias de marca | 886 `Aura` + 659 `aura` em 108 arquivos tracked |
 | Banco vivo verificado | 0 linhas com `aura_*`; `episodes` = 14 linhas (3 banks); `working_memory` = 0; `procedures` = 0 |
+| Entregaveis irmãos | `docs/research/upstream-audit-2026-12.md` (auditoria), `docs/research/upstream-sync-procedure.md` (procedimento), `docs/research/nexora-regression-matrix.md` (matriz de regressao) |
 | Testes executados nesta auditoria | `test_aura_metadata_persistence.py` (21), suite Aura (87+21), `test_120` (5), lint |
 | Data | 2026-12-06 |
 
