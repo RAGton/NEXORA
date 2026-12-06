@@ -1,6 +1,6 @@
-# NEXORA Memory Engine
+# NEXORA Memory Intelligence
 
-The NEXORA Memory Engine is the evolution of Hindsight into an intelligent,
+The NEXORA Memory Intelligence is the evolution of Hindsight into an intelligent,
 multi-dimensional memory infrastructure for autonomous AI agents.
 
 ---
@@ -141,7 +141,7 @@ Existing endpoints remain unchanged. NEXORA adds:
 
 ## 7. Integration with AuraDesk
 
-NEXORA Memory Engine is the permanent memory layer for AuraDesk. Contracts:
+NEXORA Memory Intelligence is the permanent memory layer for AuraDesk. Contracts:
 
 - AuraDesk calls `/retain`, `/recall`, `/reflect` as before.
 - AuraDesk can opt into NEXORA modes via new endpoints or flags.
@@ -178,4 +178,4 @@ NEXORA Memory Engine is the permanent memory layer for AuraDesk. Contracts:
 
 ---
 
-*NEXORA Memory Engine: remember, understand, relate, retrieve, consolidate, learn.*
+*NEXORA Memory Intelligence: remember, understand, relate, retrieve, consolidate, learn.*

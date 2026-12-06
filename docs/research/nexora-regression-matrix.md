@@ -1,4 +1,4 @@
-# Matriz de Regressao — Hindsight Core + NEXORA Memory Engine
+# Matriz de Regressao — Hindsight Core + NEXORA Memory Intelligence
 
 Cenarios criticos que a integracao com o upstream pode quebrar, com o teste que existe hoje e o
 que falta. Derivado da auditoria de 2026-12-06.
@@ -29,7 +29,7 @@ Estados: **OK** (existe e cobre) · **PARCIAL** (existe, mas nao cobre o cenario
 | 15 | Aplicar migration (grafo com 1 head) | `test_alembic_dag.py:21` | OK | **Vai falhar** se o merge nao criar a revisao de merge |
 | 16 | Forma da migration (pg/oracle) | `test_migration_shape.py:28` | OK | — |
 | 17 | **Re-send preserva o metadata do engine** | — | **AUSENTE** | **Verificado empiricamente: hoje um re-send apaga TODAS as chaves nexora_* (3 de 3 unidades)** |
-| 18 | **Backup/restore inclui o NEXORA** | `test_admin_backup_restore.py` | **AUSENTE** | BACKUP_TABLES (admin/cli.py:63-96) nao lista tabela NEXORA → restore deixa orfas |
+| 18 | **Backup/restore inclui o NEXORA** | `test_admin_backup_restore.py` | **AUSENTE** | BACKUP_TABLES (admin/cli.py:63-96) nao lista tabela da NEXORA → restore deixa orfas |
 | 19 | Invalidar memoria preserva episode_id | — | AUSENTE | O dado sobrevive (coluna dinamica) mas nao ha teste |
 | 20 | Restaurar memoria preserva episode_id | — | AUSENTE | Idem |
 | 21 | Store sem suporte NEXORA escreve as mesmas linhas | `test_aura_metadata_persistence.py:361` | PARCIAL | Mock, nao backend real |

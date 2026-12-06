@@ -1,4 +1,4 @@
-# NEXORA Memory Engine — Retrieval Benchmarks
+# NEXORA Memory Intelligence — Retrieval Benchmarks
 
 This document records retrieval quality and performance measurements. All
 claims of improvement must be backed by numbers here.

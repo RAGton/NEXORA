@@ -1,6 +1,6 @@
-# NEXORA Memory Engine — Memory Model
+# NEXORA Memory Intelligence — Memory Model
 
-This document defines the six memory dimensions of the NEXORA Memory Engine and
+This document defines the six memory dimensions of the NEXORA memory intelligence layer and
 maps each one onto the existing Hindsight schema. The goal is to reuse current
 tables and columns as much as possible, adding only nullable, additive fields.
 

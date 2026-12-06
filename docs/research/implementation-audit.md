@@ -1,4 +1,4 @@
-# NEXORA Memory Engine — Implementation Audit
+# NEXORA Memory Intelligence — Implementation Audit
 
 > Phase A deliverable, updated during Phase B. Baseline architectural map of
 > the Hindsight fork and NEXORA additions.
@@ -23,7 +23,7 @@ Python backend (`hindsight-api-slim/hindsight_api`) implements:
 - Reflect agent with tool-use retrieval over mental models, observations, and raw facts.
 - PostgreSQL/pgvector schema with Alembic migrations.
 
-The goal of NEXORA Memory Engine is not to replace this foundation, but to
+The goal of the NEXORA memory intelligence layer is not to replace this foundation, but to
 strengthen it along five dimensions:
 
 1. **Episodic memory** — recover full experience sequences, not atomic facts.

@@ -1,4 +1,4 @@
-# NEXORA Memory Engine — Roadmap
+# NEXORA Memory Intelligence — Roadmap
 
 Phased delivery plan. Each phase ends with tests, documentation update, and
 benchmark recording.

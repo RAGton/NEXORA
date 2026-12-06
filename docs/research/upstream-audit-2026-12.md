@@ -1,4 +1,4 @@
-# Auditoria de Arquitetura — Sincronizacao Upstream x NEXORA Memory Engine
+# Auditoria de Arquitetura — Sincronizacao Upstream x NEXORA Memory Intelligence
 
 **Data:** 2026-12-06 · **Fork:** `69142c696700db8f1ca436f1ff2a63d79de69150` (`main`) ·
 **Upstream:** `75a7b99b197596afaad617a876341f6ea1114f5c` · **Merge-base:**
@@ -87,7 +87,7 @@ uv.lock                                    <- UNICO conflito de conteudo
 
 Verificado no merged tree: `public_metadata` **sobreviveu** ao auto-merge em
 `memories/base.py` e `memories/pg/retain.py`; as chamadas do NEXORA no `orchestrator.py`
-permaneceram nas linhas 925 e 999; a rota NEXORA e os modelos Pydantonic em `http.py`
+permaneceram nas linhas 925 e 999; a rota da NEXORA e os modelos Pydantonic em `http.py`
 permaneceram; os 4 SDKs mantiveram o endpoint NEXORA.
 
 ---
@@ -112,7 +112,7 @@ permaneceram; os 4 SDKs mantiveram o endpoint NEXORA.
 
 ### P0 — Tabelas NEXORA fora do backup/restore
 
-- **Evidencia**: `BACKUP_TABLES` (`admin/cli.py:63-96`) lista 26 tabelas, nenhuma NEXORA.
+- **Evidencia**: `BACKUP_TABLES` (`admin/cli.py:63-96`) lista 26 tabelas, nenhuma da NEXORA.
 - **Efeito**: no restore, `episodes`/`procedures` sobrevivem com os UUIDs antigos de
   `memory_units` (truncados e reinseridos com UUIDs novos) → integridade referencial orfa.
 - **Correcao**: extensao do NEXORA via `TenantExtension.extra_bank_tables()` (o gancho ja existe).

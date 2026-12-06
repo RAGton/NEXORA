@@ -131,7 +131,7 @@ NEXORA representa o sistema inteiro. Onde hoje existe uma camada "Aura", passa a
 
 | Nome antigo | Nome novo | Onde |
 |---|---|---|
-| Aura Memory Engine | **NEXORA Memory Intelligence** (ou simplesmente "NEXORA") | docs, README |
+| Aura Memory Engine | **NEXORA Memory Intelligence** (o nome canonico da camada) | docs, README |
 | `engine/aura/` | `engine/nexora/` | pacote Python |
 | `aura_*` (metadata) | `nexora_*` | 9 chaves JSONB |
 | `AuraDiagnostics` | `NexoraDiagnostics` | `search/trace.py:33` |

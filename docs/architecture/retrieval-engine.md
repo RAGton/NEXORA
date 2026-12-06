@@ -1,4 +1,4 @@
-# NEXORA Memory Engine — Retrieval Engine
+# NEXORA Memory Intelligence — Retrieval Engine
 
 This document describes the evolved recall architecture for NEXORA. It preserves
 Hindsight's existing four-arm recall and adds NEXORA-specific retrieval modes for

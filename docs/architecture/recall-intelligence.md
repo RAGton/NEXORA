@@ -1,4 +1,4 @@
-# NEXORA Memory Engine — Recall Intelligence (Phase C)
+# NEXORA Memory Intelligence — Recall Intelligence (Phase C)
 
 This document proposes the Phase C architecture. It is based on the existing
 recall pipeline:
@@ -96,7 +96,7 @@ mode-specific options:
 - **The standard recall is untouched.** The new mode shares the retrieval
   machinery, not the code path.
 - **The diagnostics ride the existing trace, typed.** `SearchTrace` gained an
-  optional `nexora` section (`AuraDiagnostics`), rather than NEXORA bringing a
+  optional `aura` section (`AuraDiagnostics`), rather than NEXORA bringing a
   second tracing system or the section being a loose dict. A standard recall
   carries `None` there, exactly as before.
 

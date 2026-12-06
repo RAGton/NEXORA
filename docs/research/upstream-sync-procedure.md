@@ -1,7 +1,7 @@
 # Procedimento de Sincronizacao com o Upstream
 
 Procedimento repetivel para incorporar atualizacoes do Hindsight oficial
-(`hindsightai/hindsight`) no fork `RAGton/NEXORA` sem perder o NEXORA Memory Engine.
+(`hindsightai/hindsight`) no fork `RAGton/NEXORA` sem perder o NEXORA Memory Intelligence.
 
 Derivado da auditoria de 2026-12-06 (ADR-0017). Cada passo lista o comando exato e o que
 verificar. Nenhum passo e opcional: se um falhar, para.

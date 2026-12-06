@@ -1,4 +1,4 @@
-# NEXORA Memory Engine — Learning Engine
+# NEXORA Memory Intelligence — Learning Engine
 
 This document describes how NEXORA turns experience into reusable operational
 knowledge (procedural memory) while preserving evidence, confidence, and history.
@@ -227,4 +227,4 @@ actions, but it never reports execution success without evidence.
 ---
 
 *Procedural memory turns raw experience into actionable, evidence-backed
-knowledge — the core learning capability of NEXORA.*
+knowledge — the core learning capability of NEXORA.

@@ -1,4 +1,4 @@
-# ADR-0017 — Estratégia de Integração e Compatibilidade entre Hindsight Upstream e o NEXORA Memory Engine
+# ADR-0017 — Estratégia de Integração e Compatibilidade entre Hindsight Upstream e o NEXORA Memory Intelligence
 
 - **Status:** Proposta (aguarda aprovação do Gabriel)
 - **Data:** 2026-12-06
@@ -11,7 +11,7 @@
 ## 1. Contexto
 
 `RAGton/hindsight-auradesk` é um fork de `hindsightai/hindsight` (o repositório oficial, anteriormente
-sob a org `vectorize-io`). O fork carrega o **NEXORA Memory Engine**: uma extensão que adiciona
+sob a org `vectorize-io`). O fork carrega o **NEXORA Memory Intelligence**: uma extensão que adiciona
 classificação de intake, agrupamento de experiência em episódios, proveniência e um modo de recall
 por episódio (`POST /v1/default/banks/{id}/aura/recall/episodes`).
 
@@ -51,7 +51,7 @@ Duas consequências verificadas empiricamente nesta auditoria:
 ## 3. Objetivos
 
 - Continuar recebendo melhorias do Hindsight upstream sem reescrever o fork.
-- Preservar o NEXORA Memory Engine intacto ao longo de cada sync.
+- Preservar o NEXORA Memory Intelligence intacto ao longo de cada sync.
 - Detectar quebra de compatibilidade **antes** do merge, não depois.
 - Preservar dados, APIs e migrations existentes.
 - Manter o Hindsight como núcleo e o NEXORA como extensão sobre ele.
@@ -87,7 +87,7 @@ O upstream **não mudou** `metadata_utils.py`, `db/ops*`, `schema.py`, `interfac
 `memories/base.py`, `memories/postgres.py`, `memories/pg/*`, `retain/orchestrator.py`,
 `retain/fact_storage.py`, `memory_engine.py` e `api/http.py` — exatamente onde o fork patchou.
 
-### 5.2 NEXORA Memory Engine — o que já está pronto
+### 5.2 NEXORA Memory Intelligence — o que já está pronto
 
 | Componente | Estado | Evidência |
 |---|---|---|
@@ -198,7 +198,7 @@ o conflito uma vez só.
 
 ### 6.5 Decisão 5 — O NEXORA entra no backup/restore pela extensão que já existe
 
-`BACKUP_TABLES` (`admin/cli.py:63-96`) lista 26 tabelas — **nenhuma NEXORA**. Num restore, as
+`BACKUP_TABLES` (`admin/cli.py:63-96`) lista 26 tabelas — **nenhuma da NEXORA**. Num restore, as
 tabelas NEXORA **não são truncadas nem restauradas**: sobrevivem com os UUIDs antigos de
 `memory_units`, que o restore truncou e reinseriu com UUIDs novos. O resultado é integridade
 referencial órfã silenciosa — pior do que "ficariam de fora".
@@ -267,7 +267,7 @@ compartilhado sem consumidor.
 1. **Namespace registrado.** `nexora_` é o namespace do engine. Toda chave de bookkeeping do NEXORA
    entra por `public_metadata()` num ponto único.
 2. **Store decide, engine padroniza.** `aura_supported_by(conn)` é o portão; o default do contrato
-   é no-op. Um store que não suporta NEXORA escreve exatamente as mesmas linhas de antes.
+   é no-op. Um store que não suporta a NEXORA escreve exatamente as mesmas linhas de antes.
 3. **Falha visível.** Falha de enrich é log em warning + métrica, nunca silenciosa.
 4. **Determinismo.** `episode_id` é SHA-256 de `bank_id + session_goal + fatos ordenados`
    (`episodes.py:30-43`) — reprocessar não duplica, e bancos não colidem.
