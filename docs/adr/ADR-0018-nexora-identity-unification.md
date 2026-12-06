@@ -151,7 +151,7 @@ NEXORA representa o sistema inteiro. Onde hoje existe uma camada "Aura", passa a
 | `actionAuraRecallEpisodes` (i18n) | `actionNexoraRecallEpisodes` | 10 catalogos |
 | `POST /v1/default/banks/{id}/aura/recall/episodes` | `POST /v1/default/banks/{id}/nexora/recall/episodes` | **alias antigo permanece** |
 | `operation_id: aura_recall_episodes` | `operation_id: nexora_recall_episodes` | **alias antigo permanece** |
-| `aura_recall_episodes` (skip do CLI) | `nexora_recall_episodes` | `.openapi-coverage.toml` — **as duas entradas** |
+| `aura_recall_episodes` (skip do CLI) | `nexora_recall_episodes` | `.openapi-coverage.toml` — a entrada nova entra **na Etapa C**, quando o op id novo existir no spec |
 
 ### 5.2 Convencoes do repo que a nomenclatura segue
 
@@ -420,8 +420,8 @@ decidida.** A ordem segura:
                 a) estender check_openapi_compatibility.py com uma lista explicita de remocoes
                    permitidas (ex.: hindsight-docs/static/openapi-removals.json),
                 b) remover o path do spec (o alias sai do servidor no mesmo commit),
-                c) remover a entrada [skip] aura_recall_episodes do .openapi-coverage.toml
-                   (senao STALE OP), mantendo nexora_recall_episodes,
+                c) trocar a entrada [skip] `aura_recall_episodes` por `nexora_recall_episodes`
+                   no .openapi-coverage.toml (a antiga vira STALE OP quando o op id sair do spec),
                 d) remover a chave actionAuraRecallEpisodes dos 10 catalogos,
                 e) remover o alias dos 4 SDKs + os aliases de model.
 ```
@@ -655,7 +655,7 @@ reversa, entao `memory_units` e limpa antes de `episodes` — e o `COPY` restaur
 | O shim resolve os imports antigos | teste de fumaca, um por subpath | **P0** |
 | A chave i18n nova existe nos 10 catalogos | `messages.test.ts` (paridade) ja cobre | **P0** |
 | A chave i18n antiga e usada | `used-keys.test.ts` ja cobre | **P0** |
-| O CLI coverage aceita os 2 operation_ids | `cli-coverage-check` | **P0** |
+| O CLI coverage aceita o op id vivo | `cli-coverage-check` — **verificado: OK** | **P0** |
 
 **Regra do repo:** nao criar infraestrutura de testes nova sem demonstrar que a existente e
 insuficiente. Todos os cenarios acima cabem nas suites existentes — o que falta e **caso**, nao
@@ -717,7 +717,7 @@ rollback volta por `git revert`, nao por shim.
 | As chaves `aura_*` vazam para a API | **Certa** se o filtro for trocado sem manter o legado | Alto | Filtro dos **dois** prefixos (§15.1) |
 | Um cliente existente quebra | Baixa | Alto | Alias + op id antigo preservado (§11.2) |
 | O gate de openapi falha | **Certa** se o path antigo for removido do spec | Medio | O alias permanece ate o major bump (§11.3) |
-| `cli-coverage-check` falha (`STALE OP`) | Media | Medio | As **duas** entradas no `[skip]` (§12) |
+| `cli-coverage-check` falha (`STALE OP`) | **Certa** se a entrada nova entrar antes do op id novo | Medio | A entrada nova entra **na Etapa C**, junto com o path novo (§12) |
 | Paridade i18n falha | **Certa** se os catalogos divergirem | Medio | 10 catalogos no mesmo commit (§26) |
 | O restore quebra com violacao de FK | **Alta** | **Alto** | Tabelas no BACKUP_TABLES (§16.2) + ensaio em schema descartavel |
 | Proveniencia perdida no import | Media | Alto | `read-old/write-new` + a lacuna de `episode_id` no export fica **registrada** (§16.2) |
@@ -738,7 +738,7 @@ rollback volta por `git revert`, nao por shim.
 - [ ] O spec marca o path antigo como `deprecated: true`
 - [ ] `check-openapi-compatibility` **passa** (nenhum endpoint removido)
 - [ ] `verify-generated-files` **passa** (spec + 4 SDKs regenerados e commitados)
-- [ ] `cli-coverage-check` **passa** (as duas entradas no `[skip]`)
+- [ ] `cli-coverage-check` **passa** (verificado na Etapa A: a entrada segue nomeando o op id vivo)
 - [ ] `messages.test.ts` **passa** (paridade nos 10 catalogos)
 - [ ] A metadata `aura_*` **nao** aparece em `GET /memories/list` nem em `GET /memories/{id}`
 - [ ] A metadata `nexora_*` **tambem nao** aparece
