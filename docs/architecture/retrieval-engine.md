@@ -103,6 +103,8 @@ This enables the Proxmox example:
 
 ### 3.3 Relational recall (`POST /banks/{id}/aura/recall/relational`)
 
+*Planned — Fase C do roadmap; a rota ainda nao existe.*
+
 Input: an entity name or unit ID.
 
 Algorithm:
@@ -120,6 +122,8 @@ Controls:
 - `relation_filter`: subset of link types.
 
 ### 3.4 Temporal recall (`POST /banks/{id}/aura/recall/temporal`)
+
+*Planned — Fase C do roadmap; a rota ainda nao existe.*
 
 Input: query + temporal relation.
 

@@ -125,17 +125,23 @@ See `memory-model.md` for the full specification.
 
 ## 6. API Surface
 
-Existing endpoints remain unchanged. NEXORA adds:
+**Endpoints that exist today** (paths move to `nexora/` in ADR-0018 Etapa C, with the
+old path kept as a deprecated alias):
 
 | Endpoint | Purpose |
 |----------|---------|
-| `POST /banks/{id}/nexora/retain` | Retain with NEXORA classification + episode grouping. |
-| `POST /banks/{id}/aura/recall/episodes` | Retrieve complete experience episodes. |
-| `POST /banks/{id}/aura/recall/procedures` | Retrieve validated procedures. |
-| `POST /banks/{id}/aura/recall/relational` | Traverse entity/relation graph. |
-| `POST /banks/{id}/aura/recall/temporal` | Query by temporal relation and history. |
-| `POST /banks/{id}/nexora/working-memory` | Read/update temporary task context. |
-| `POST /banks/{id}/nexora/procedures/report` | Report procedure execution outcome. |
+| `POST /v1/default/banks/{id}/memories` | Retain, with NEXORA classification + episode grouping. |
+| `POST /v1/default/banks/{id}/aura/recall/episodes` | Retrieve complete experience episodes. |
+
+**Planned** (fases C/D/E do roadmap — ainda nao existem):
+
+| Endpoint | Purpose | Phase |
+|----------|---------|-------|
+| `POST /banks/{id}/aura/recall/procedures` | Retrieve validated procedures. | E |
+| `POST /banks/{id}/aura/recall/relational` | Traverse entity/relation graph. | C |
+| `POST /banks/{id}/aura/recall/temporal` | Query by temporal relation and history. | C |
+| `POST /banks/{id}/aura/working-memory` | Read/update temporary task context. | B |
+| `POST /banks/{id}/aura/procedures/report` | Report procedure execution outcome. | E |
 
 ---
 

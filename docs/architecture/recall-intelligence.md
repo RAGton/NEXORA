@@ -31,9 +31,17 @@ so latency and evidence are visible.
 
 ## 2. Proposed Endpoints
 
+**Exists today** (moves to `nexora/` in ADR-0018 Etapa C, with the old path kept as a
+deprecated alias):
+
 | Endpoint | Purpose |
 |----------|---------|
 | `POST /v1/default/banks/{bank_id}/aura/recall/episodes` | Retrieve full episodes matching a query. |
+
+**Planned** (Fase C do roadmap — ainda nao existem):
+
+| Endpoint | Purpose |
+|----------|---------|
 | `POST /v1/default/banks/{bank_id}/aura/recall/relational` | Spread activation from an entity across links. |
 | `POST /v1/default/banks/{bank_id}/aura/recall/temporal` | Retrieve facts/events inside an explicit or inferred time window. |
 
