@@ -3975,7 +3975,7 @@ class MemoriesExtension(Extension, ABC):
         observation scoping. ``final_tags`` maps a memory's current tags to the ones it ends with
         (the document tags, plus the label projection it already carries)."""
         from ..consolidation.consolidator import write_scopes_changed
-        from ..metadata_utils import drop_null_values
+        from ..metadata_utils import drop_null_values, public_metadata
 
         units = await self.scan_all_memories(conn=conn, fq_table=fq_table, bank_id=bank_id, document_id=document_id)
         # Metadata too, not just tags: a survivor left carrying the PREVIOUS retain's metadata is
@@ -4008,7 +4008,10 @@ class MemoriesExtension(Extension, ABC):
             for m in units
             # As sets, like the Postgres relabel: tag order is not a label change (#6591).
             if set(m.tags or []) != set(new_tags_by_unit[m.unit_id])
-            or (m.metadata or {}) != new_metadata
+            # The caller's metadata only: what the engine worked out about the memory
+            # (the Aura Memory Engine's own keys) is not the document's stamp, and
+            # comparing it made every re-send look edited.
+            or public_metadata(m.metadata or {}) != new_metadata
             or m.observation_scopes != observation_scopes
         ]
         # Against the tags the unit will actually END with, not the document's: a survivor
