@@ -297,7 +297,7 @@ async def relabel_document_memories(
 ) -> RelabelResult:
     """Set the document's tags, metadata and observation scoping on every memory it owns."""
     from ...consolidation.consolidator import write_scopes_changed
-    from ...metadata_utils import drop_null_values
+    from ...metadata_utils import drop_null_values, public_metadata
 
     # Read the labels the survivors carry BEFORE overwriting them — the cascade below has to
     # know which units actually moved, and after the UPDATE that is no longer answerable.
@@ -330,13 +330,18 @@ async def relabel_document_memories(
     # Grouped by the FINAL array `final_tags` computed, so the value written is the one it
     # already deduped — a unit whose label tag is also a document tag must not come back
     # carrying it twice.
+    #
+    # The metadata compared is the CALLER's: a unit also carries what the engine worked out
+    # about it (the Aura Memory Engine's own keys), and comparing that against the
+    # document's stamp made every re-send look edited — every unit was rewritten, and the
+    # "this fact was edited" signal moved on a document nobody changed.
     by_final: dict[tuple[str, ...], list] = {}
     for row in prior:
         final = new_tags_by_id[row["id"]]
         if (
             # As sets: rows already stored in another order are unchanged, not edited (#6591).
             set(row["tags"] or []) != set(final)
-            or (conn.parse_json(row["metadata"]) or {}) != new_metadata
+            or public_metadata(conn.parse_json(row["metadata"]) or {}) != new_metadata
             or conn.parse_json(row["observation_scopes"]) != observation_scopes
         ):
             by_final.setdefault(tuple(final), []).append(row["id"])

@@ -14,7 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
-from .metadata_utils import as_string_metadata
+from .metadata_utils import as_string_metadata, public_metadata
 from .search.tag_resolution import needs_resolution
 from .search.tags import TagGroup, TagsMatch
 from .structured_output import validate_response_schema
@@ -546,7 +546,10 @@ class MemoryFact(BaseModel):
 
             v = json.loads(v)
         if isinstance(v, dict):
-            return as_string_metadata(v)
+            # The Aura Memory Engine's own keys ride in the same column as the
+            # caller's stamp, but they are the engine's bookkeeping: a reader
+            # sees the metadata it attached, not what the engine worked out.
+            return as_string_metadata(public_metadata(v))
         return v
 
     chunk_id: str | None = Field(

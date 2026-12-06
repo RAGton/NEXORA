@@ -473,6 +473,22 @@ def _iso_or_none(value: "datetime | str | None") -> "str | None":
     return value.isoformat()
 
 
+def _hide_internal_metadata(unit: Any) -> None:
+    """Strip the engine's own metadata keys from a listed unit, in place.
+
+    The store hands back what it holds, which includes the metadata an engine
+    wrote for itself (the Aura Memory Engine's ``aura_*`` decisions). A caller
+    sees the metadata it attached — the unit is a dict in the SQL store and a
+    ``StoredMemory`` in the others.
+    """
+    if isinstance(unit, dict):
+        unit["metadata"] = public_metadata(unit.get("metadata"))
+        return
+    metadata = getattr(unit, "metadata", None)
+    if metadata:
+        unit.metadata = public_metadata(metadata)
+
+
 def _occurrences_for_chunk(
     chunk_occurrences: "list[list[AttachmentOccurrence]]", index: "int | None"
 ) -> "list[AttachmentOccurrence]":
@@ -753,6 +769,7 @@ from .mental_model_refresh import (
     RefreshOperationOutcome,
     RefreshOutcome,
 )
+from .metadata_utils import public_metadata
 from .multi_llm import MultiLLMProvider
 from .permit_wait import excluding_permit_wait
 from .query_analyzer import QueryAnalyzer
@@ -14520,7 +14537,7 @@ class MemoryEngine(MemoryEngineInterface):
             # The memories store owns the list — same page shape wherever the
             # memories live. `state` still selects the live vs invalidated view;
             # the store validates and resolves it.
-            return await get_memories().list_memory_units(
+            page = await get_memories().list_memory_units(
                 conn=conn,
                 ops=self._backend.ops,
                 fq_table=fq_table,
@@ -14541,6 +14558,11 @@ class MemoryEngine(MemoryEngineInterface):
                 limit=limit,
                 offset=offset,
             )
+        # The store hands back what it holds, which includes the metadata the
+        # engine wrote for itself. A caller sees the metadata it attached.
+        for item in page.get("items", []):
+            _hide_internal_metadata(item)
+        return page
 
     async def get_memory_unit(
         self,
@@ -14582,6 +14604,10 @@ class MemoryEngine(MemoryEngineInterface):
                 bank_id=bank_id,
                 unit_id=str(memory_uuid),
             )
+        # The store hands back what it holds, which includes the metadata the
+        # engine wrote for itself. A caller sees the metadata it attached.
+        if unit is not None:
+            _hide_internal_metadata(unit)
         # Outside the caller's tag scope reads exactly like a missing memory (404), so the
         # answer does not confirm that the id exists.
         if tag_scope and unit is not None and not tags_satisfy_groups(unit.get("tags"), tag_scope):
