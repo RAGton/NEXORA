@@ -149,3 +149,45 @@ async def test_an_episode_is_scoped_to_its_bank(client, llm, bank_id, settled):
     assert here_ids
     assert there_ids
     assert not (here_ids & there_ids)
+
+
+async def test_a_retained_fact_carries_what_aura_worked_out_about_it(client, llm, bank_id, settled):
+    """The intake decision is on the memory, and the episode reads it back.
+
+    A memory row's metadata is written from the fact as the row is created, so
+    what the Aura engine worked out about a fact has to be on the fact by then.
+    A fact that was never enriched would come back with no provenance at all.
+    """
+    _script_incident(llm)
+
+    await client.aretain(bank_id=bank_id, content=CONTENT, metadata={"source": "crm"})
+    await settled(bank_id)
+
+    episode = (await client.arecall_episodes(bank_id=bank_id, query=QUERY)).episodes[0]
+
+    # The episode reads the stored row, so what it reports is what was persisted.
+    for event in episode.events:
+        assert event.provenance["kind"] == "observed"
+        assert 0.0 <= event.confidence <= 1.0
+        assert event.memory_kind
+
+
+async def test_the_aura_keys_stay_out_of_the_callers_metadata(client, llm, bank_id, settled):
+    """What the engine worked out about a fact is the engine's own business.
+
+    The Aura keys ride in the same column as the stamp the caller sent — a
+    memory row has no other column for them — but they are not the caller's
+    metadata. A reader that reported the column as it stands would tell the
+    caller its memory carries metadata it never sent.
+    """
+    _script_incident(llm)
+
+    await client.aretain(bank_id=bank_id, content=CONTENT, metadata={"source": "crm"})
+    await settled(bank_id)
+
+    memories = await client.alist_memories(bank_id=bank_id, type="experience")
+    assert memories.items, "the incident's facts should be memories of the bank"
+
+    for unit in memories.items:
+        # Only what the caller sent.
+        assert unit.metadata == {"source": "crm"}
