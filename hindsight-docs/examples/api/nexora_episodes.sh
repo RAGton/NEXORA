@@ -20,17 +20,17 @@ curl -s -X POST "$HINDSIGHT_URL/v1/default/banks/my-bank/memories" \
 # Doc Examples
 # =============================================================================
 
-# [docs:aura-episodes-basic]
+# [docs:nexora-episodes-basic]
 curl -s -X POST "$HINDSIGHT_URL/v1/default/banks/my-bank/aura/recall/episodes" \
   -H "Content-Type: application/json" \
   -d '{"query": "What was the problem with the Proxmox backups and how did we solve it?"}'
-# [/docs:aura-episodes-basic]
+# [/docs:nexora-episodes-basic]
 
-# [docs:aura-episodes-options]
+# [docs:nexora-episodes-options]
 curl -s -X POST "$HINDSIGHT_URL/v1/default/banks/my-bank/aura/recall/episodes" \
   -H "Content-Type: application/json" \
   -d '{"query": "What was the problem with the Proxmox backups and how did we solve it?", "limit": 3, "max_events_per_episode": 10, "trace": true}'
-# [/docs:aura-episodes-options]
+# [/docs:nexora-episodes-options]
 
 # =============================================================================
 # Checks (not shown in docs): the calls above must have worked, not just answered

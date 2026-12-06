@@ -29,7 +29,7 @@ client.retain(
 # Doc Examples
 # =============================================================================
 
-# [docs:aura-episodes-basic]
+# [docs:nexora-episodes-basic]
 response = client.recall_episodes(
     bank_id="my-bank",
     query="What was the problem with the Proxmox backups and how did we solve it?",
@@ -60,10 +60,10 @@ for episode in response.episodes:
 # - matched_memory_ids: the facts the query matched directly
 # - event_count:       how many events the episode carries in this response
 # - events_truncated:  whether max_events_per_episode cut the episode short
-# [/docs:aura-episodes-basic]
+# [/docs:nexora-episodes-basic]
 
 
-# [docs:aura-episodes-options]
+# [docs:nexora-episodes-options]
 response = client.recall_episodes(
     bank_id="my-bank",
     query="What was the problem with the Proxmox backups and how did we solve it?",
@@ -74,4 +74,4 @@ response = client.recall_episodes(
 
 print(response.candidate_count, "episodes were candidates")
 print(response.total_events, "events came back")
-# [/docs:aura-episodes-options]
+# [/docs:nexora-episodes-options]

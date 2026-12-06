@@ -1479,6 +1479,7 @@
     "actionRetain": "Retain",
     "actionRecall": "Recall",
     "actionAuraRecallEpisodes": "Recall Episodes",
+    "actionNexoraRecallEpisodes": "Recall Episodes",
     "actionReflect": "Reflect",
     "actionCreateBank": "Create Bank",
     "actionUpdateBank": "Update Bank",

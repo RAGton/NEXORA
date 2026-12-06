@@ -1,7 +1,7 @@
-# Aura Memory Engine — Retrieval Engine
+# NEXORA Memory Engine — Retrieval Engine
 
-This document describes the evolved recall architecture for Aura. It preserves
-Hindsight's existing four-arm recall and adds Aura-specific retrieval modes for
+This document describes the evolved recall architecture for NEXORA. It preserves
+Hindsight's existing four-arm recall and adds NEXORA-specific retrieval modes for
 episodes, procedures, relations, and temporal history.
 
 ---
@@ -48,11 +48,11 @@ Code references:
 
 ---
 
-## 3. Aura Retrieval Modes
+## 3. NEXORA Retrieval Modes
 
 ### 3.1 Standard recall (`POST /banks/{id}/recall`)
 
-Behavior is unchanged by default. Aura adds optional fields:
+Behavior is unchanged by default. NEXORA adds optional fields:
 
 ```json
 {
@@ -79,7 +79,7 @@ When `explain: true`, the response includes a `retrieval_diagnostics` object:
 }
 ```
 
-### 3.2 Episodic recall (`POST /banks/{id}/aura/recall/episodes`)
+### 3.2 Episodic recall (`POST /banks/{id}/nexora/recall/episodes`)
 
 Returns full episodes rather than atomic facts.
 
@@ -101,7 +101,7 @@ This enables the Proxmox example:
 > `VM backup`, `storage config`) and temporal proximity, then returns the
 > complete episode.
 
-### 3.3 Relational recall (`POST /banks/{id}/aura/recall/relational`)
+### 3.3 Relational recall (`POST /banks/{id}/nexora/recall/relational`)
 
 Input: an entity name or unit ID.
 
@@ -119,7 +119,7 @@ Controls:
 - `max_nodes`: hard node budget.
 - `relation_filter`: subset of link types.
 
-### 3.4 Temporal recall (`POST /banks/{id}/aura/recall/temporal`)
+### 3.4 Temporal recall (`POST /banks/{id}/nexora/recall/temporal`)
 
 Input: query + temporal relation.
 
@@ -137,7 +137,7 @@ Algorithm:
 4. For `changed_since`, compare current observations with their history in
    `memory_unit_history`.
 
-### 3.5 Procedural recall (`POST /banks/{id}/aura/recall/procedures`)
+### 3.5 Procedural recall (`POST /banks/{id}/nexora/recall/procedures`)
 
 Input: objective + optional preconditions.
 
@@ -196,7 +196,7 @@ Output schema:
 }
 ```
 
-Implementation: `engine/aura/context_assembly.py`.
+Implementation: `engine/nexora/context_assembly.py`.
 
 ---
 
@@ -204,7 +204,7 @@ Implementation: `engine/aura/context_assembly.py`.
 
 ### 5.1 Keep existing combined scoring
 
-`apply_combined_scoring()` remains the default. Aura extends it with:
+`apply_combined_scoring()` remains the default. NEXORA extends it with:
 
 - **Episode coherence boost** — units from the same episode as a top hit get a
   small multiplicative boost when `include_episodes` is true.
@@ -215,7 +215,7 @@ Implementation: `engine/aura/context_assembly.py`.
 
 ### 5.2 Decision-model reranker
 
-Hindsight already has `search/decision_reranker.py`. Aura can use it for:
+Hindsight already has `search/decision_reranker.py`. NEXORA can use it for:
 
 - Episode boundary detection.
 - Procedure-vs-fact relevance classification.
@@ -225,7 +225,7 @@ Hindsight already has `search/decision_reranker.py`. Aura can use it for:
 
 ## 6. Observability
 
-Every Aura retrieval produces a diagnostic record. Sensitive content is never
+Every NEXORA retrieval produces a diagnostic record. Sensitive content is never
 logged.
 
 Logged fields:
@@ -246,7 +246,7 @@ Storage:
 Code reuse:
 
 - Extend `engine/search/tracer.py::SearchTracer`.
-- Add `engine/aura/diagnostics.py` for Aura-specific fields.
+- Add `engine/nexora/diagnostics.py` for NEXORA-specific fields.
 
 ---
 
@@ -255,21 +255,21 @@ Code reuse:
 | Step | Deliverable | Files |
 |------|-------------|-------|
 | 1    | Additive schema migration for episodes, procedures, working_memory, history | `alembic/versions/` |
-| 2    | Episode grouping in retain | `engine/aura/episodes.py`, `retain/orchestrator.py` |
-| 3    | Episode recall endpoint | `api/http.py`, `engine/aura/recall_episodes.py` |
-| 4    | Relational recall endpoint | `engine/aura/recall_relational.py` |
-| 5    | Temporal recall endpoint | `engine/aura/recall_temporal.py` |
-| 6    | Procedure extraction + recall | `engine/aura/procedures.py` |
-| 7    | Context assembly | `engine/aura/context_assembly.py` |
-| 8    | Diagnostics + observability | `engine/aura/diagnostics.py`, extend `search/tracer.py` |
-| 9    | Tests + benchmarks | `tests/test_aura_*.py`, `hindsight-system-evals` |
+| 2    | Episode grouping in retain | `engine/nexora/episodes.py`, `retain/orchestrator.py` |
+| 3    | Episode recall endpoint | `api/http.py`, `engine/nexora/recall_episodes.py` |
+| 4    | Relational recall endpoint | `engine/nexora/recall_relational.py` |
+| 5    | Temporal recall endpoint | `engine/nexora/recall_temporal.py` |
+| 6    | Procedure extraction + recall | `engine/nexora/procedures.py` |
+| 7    | Context assembly | `engine/nexora/context_assembly.py` |
+| 8    | Diagnostics + observability | `engine/nexora/diagnostics.py`, extend `search/tracer.py` |
+| 9    | Tests + benchmarks | `tests/test_nexora_*.py`, `hindsight-system-evals` |
 
 ---
 
 ## 8. Compatibility
 
 - Existing `/recall` is unchanged unless new flags are provided.
-- New endpoints live under `/banks/{id}/aura/...`.
+- New endpoints live under `/banks/{id}/nexora/...`.
 - All new tables/columns are nullable/additive.
 - Old and new retrieval paths share the same embedding, reranking, and scoring
   infrastructure.

@@ -1,6 +1,6 @@
-# Aura Memory Engine — Memory Model
+# NEXORA Memory Engine — Memory Model
 
-This document defines the six memory dimensions of the Aura Memory Engine and
+This document defines the six memory dimensions of the NEXORA Memory Engine and
 maps each one onto the existing Hindsight schema. The goal is to reuse current
 tables and columns as much as possible, adding only nullable, additive fields.
 
@@ -31,7 +31,7 @@ what was tried, what worked, what failed.
 - `ExtractedFact` already carries `what | when | where | who | why`.
 - `memory_links` can relate units via `temporal`, `causes`, `caused_by`.
 
-**Aura additions:**
+**NEXORA additions:**
 
 - `episodes` table: `episode_id`, `bank_id`, `title`, `summary`, `started_at`,
   `ended_at`, `goal`, `outcome`, `status` (`open` | `closed`), `metadata`.
@@ -66,7 +66,7 @@ constraints.
 - `entities`, `unit_entities`, `entity_cooccurrences`, `memory_links`
 - Consolidation already synthesizes observations from multiple facts.
 
-**Aura additions:**
+**NEXORA additions:**
 
 - `memory_units.metadata.provenance_confidence` — confidence in the source, not
   just the fact.
@@ -95,7 +95,7 @@ achieved an outcome under specific conditions.
 - Experience facts can capture actions.
 - Causal links (`causes`, `enables`) capture action→outcome relations.
 
-**Aura additions:**
+**NEXORA additions:**
 
 - `procedures` table:
   - `procedure_id`, `bank_id`, `episode_id` (source episode)
@@ -128,7 +128,7 @@ provisional state.
 
 - None explicitly. Working memory is implicit in a single conversation turn.
 
-**Aura additions:**
+**NEXORA additions:**
 
 - `working_memory` table per `(bank_id, session_id)`:
   - `session_id`, `bank_id`, `goal`, `state` (JSON), `ttl`, `updated_at`
@@ -152,7 +152,7 @@ provisional state.
 - `entities`, `unit_entities`, `entity_cooccurrences`, `memory_links`
 - Graph retrieval arm walks links.
 
-**Aura additions:**
+**NEXORA additions:**
 
 - Richer `memory_links.link_type` values:
   - `part_of`, `depends_on`, `used_by`, `located_in`, `authored_by`, `solved_by`
@@ -178,7 +178,7 @@ provisional state.
 - Temporal retrieval arm.
 - Consolidation aggregates temporal bounds.
 
-**Aura additions:**
+**NEXORA additions:**
 
 - Distinguish five timestamps for every memory unit:
   1. `occurred_at` — when the event happened (semantic).
@@ -337,11 +337,11 @@ The classifier is a lightweight module (rule + optional LLM) invoked early in
 
 - All new tables are nullable from the perspective of existing code.
 - Existing `/recall`, `/retain`, `/reflect` endpoints keep current behavior.
-- New Aura capabilities are exposed under `/banks/{id}/aura/...` or via opt-in
+- New NEXORA capabilities are exposed under `/banks/{id}/nexora/...` or via opt-in
   flags on existing endpoints.
 - Migrations are additive and reverse-compatible.
 
 ---
 
-*This model lets Aura build on Hindsight without breaking the engine that
+*This model lets NEXORA build on Hindsight without breaking the engine that
 already works.*

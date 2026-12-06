@@ -42,6 +42,7 @@ function getActionOptions(t: TranslateFn) {
     { value: "file_convert_retain", label: t("actionFileConvertRetain") },
     { value: "recall", label: t("actionRecall") },
     { value: "aura_recall_episodes", label: t("actionAuraRecallEpisodes") },
+    { value: "nexora_recall_episodes", label: t("actionNexoraRecallEpisodes") },
     { value: "reflect", label: t("actionReflect") },
     { value: "update_memory", label: t("actionUpdateMemory") },
     { value: "clear_memories", label: t("actionClearMemories") },

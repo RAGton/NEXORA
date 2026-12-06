@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the local baseline test suite for Aura Memory Engine.
+# Run the local baseline test suite for the NEXORA memory intelligence layer.
 # Excludes tests that require real LLM keys, Oracle, or external services.
 
 set -euo pipefail

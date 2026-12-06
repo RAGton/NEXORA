@@ -1,6 +1,6 @@
-# Aura Memory Engine
+# NEXORA Memory Engine
 
-The Aura Memory Engine is the evolution of Hindsight into an intelligent,
+The NEXORA Memory Engine is the evolution of Hindsight into an intelligent,
 multi-dimensional memory infrastructure for autonomous AI agents.
 
 ---
@@ -17,7 +17,7 @@ engine that can:
 - **Consolidate** knowledge without destroying history.
 - **Learn** reusable procedures from success and failure.
 
-Aura preserves Hindsight's existing architecture, APIs, and compatibility while
+NEXORA preserves Hindsight's existing architecture, APIs, and compatibility while
 adding these capabilities incrementally.
 
 ---
@@ -49,7 +49,7 @@ adding these capabilities incrementally.
 │  └──────┬──────┘ └──────┬──────┘ └───────────┬───────────┘  │
 │         │               │                    │              │
 │  ┌──────▼───────────────▼────────────────────▼───────────┐  │
-│  │              Aura Engine Extensions                    │  │
+│  │              NEXORA Engine Extensions                    │  │
 │  │  • Episode grouping      • Procedure extraction        │  │
 │  │  • Intake classification • Context assembly            │  │
 │  │  • Temporal history      • Relational traversal        │  │
@@ -125,26 +125,26 @@ See `memory-model.md` for the full specification.
 
 ## 6. API Surface
 
-Existing endpoints remain unchanged. Aura adds:
+Existing endpoints remain unchanged. NEXORA adds:
 
 | Endpoint | Purpose |
 |----------|---------|
-| `POST /banks/{id}/aura/retain` | Retain with Aura classification + episode grouping. |
-| `POST /banks/{id}/aura/recall/episodes` | Retrieve complete experience episodes. |
-| `POST /banks/{id}/aura/recall/procedures` | Retrieve validated procedures. |
-| `POST /banks/{id}/aura/recall/relational` | Traverse entity/relation graph. |
-| `POST /banks/{id}/aura/recall/temporal` | Query by temporal relation and history. |
-| `POST /banks/{id}/aura/working-memory` | Read/update temporary task context. |
-| `POST /banks/{id}/aura/procedures/report` | Report procedure execution outcome. |
+| `POST /banks/{id}/nexora/retain` | Retain with NEXORA classification + episode grouping. |
+| `POST /banks/{id}/nexora/recall/episodes` | Retrieve complete experience episodes. |
+| `POST /banks/{id}/nexora/recall/procedures` | Retrieve validated procedures. |
+| `POST /banks/{id}/nexora/recall/relational` | Traverse entity/relation graph. |
+| `POST /banks/{id}/nexora/recall/temporal` | Query by temporal relation and history. |
+| `POST /banks/{id}/nexora/working-memory` | Read/update temporary task context. |
+| `POST /banks/{id}/nexora/procedures/report` | Report procedure execution outcome. |
 
 ---
 
 ## 7. Integration with AuraDesk
 
-Aura Memory Engine is the permanent memory layer for AuraDesk. Contracts:
+NEXORA Memory Engine is the permanent memory layer for AuraDesk. Contracts:
 
 - AuraDesk calls `/retain`, `/recall`, `/reflect` as before.
-- AuraDesk can opt into Aura modes via new endpoints or flags.
+- AuraDesk can opt into NEXORA modes via new endpoints or flags.
 - AuraDesk's Agent Runtime owns execution; the engine only supplies knowledge.
 - No LLM provider lock-in: existing provider abstraction is preserved.
 
@@ -170,7 +170,7 @@ Aura Memory Engine is the permanent memory layer for AuraDesk. Contracts:
 ## 9. Document Map
 
 - `memory-model.md` — six memory dimensions and schema mapping.
-- `retrieval-engine.md` — hybrid recall and Aura retrieval modes.
+- `retrieval-engine.md` — hybrid recall and NEXORA retrieval modes.
 - `learning-engine.md` — procedural memory and evidence-based learning.
 - `../research/implementation-audit.md` — baseline architectural audit.
 - `../research/retrieval-benchmarks.md` — benchmark results and comparisons.
@@ -178,4 +178,4 @@ Aura Memory Engine is the permanent memory layer for AuraDesk. Contracts:
 
 ---
 
-*Aura Memory Engine: remember, understand, relate, retrieve, consolidate, learn.*
+*NEXORA Memory Engine: remember, understand, relate, retrieve, consolidate, learn.*

@@ -1,7 +1,7 @@
 # Procedimento de Sincronizacao com o Upstream
 
 Procedimento repetivel para incorporar atualizacoes do Hindsight oficial
-(`hindsightai/hindsight`) no fork `RAGton/NEXORA` sem perder o Aura Memory Engine.
+(`hindsightai/hindsight`) no fork `RAGton/NEXORA` sem perder o NEXORA Memory Engine.
 
 Derivado da auditoria de 2026-12-06 (ADR-0017). Cada passo lista o comando exato e o que
 verificar. Nenhum passo e opcional: se um falhar, para.
@@ -11,7 +11,7 @@ verificar. Nenhum passo e opcional: se um falhar, para.
 ## 0. Pre-requisitos
 
 ```bash
-cd /home/ragton/Projetos/hindsight-auradesk
+cd /home/ragton/Projetos/hindsight-nexoradesk
 git fetch upstream --prune
 git fetch origin --prune
 ```
@@ -65,7 +65,7 @@ git log --oneline main..upstream/main -- \
 
 1. Toca um contrato da matriz (`docs/research/upstream-audit-2026-12.md`, secao 2)?
 2. Muda assinatura de metodo, formato de metadata, ou SQL posicional?
-3. Mexe em tabela que o Aura usa (`memory_units`, `episodes`)?
+3. Mexe em tabela que o NEXORA usa (`memory_units`, `episodes`)?
 
 ---
 
@@ -77,7 +77,7 @@ Para cada commit de alto risco, classificar:
 |---|---|---|
 | **Compativel** | Nao toca contrato da matriz | Merge direto |
 | **Compativel com adaptacao** | Toca contrato, mas a mudanca e local | Merge + adaptation local |
-| **Incompativel** | Muda a semantica de um contrato que o Aura consome | Merge + decisao registrada na ADR |
+| **Incompativel** | Muda a semantica de um contrato que o NEXORA consome | Merge + decisao registrada na ADR |
 
 Contratos a vigiar (matriz completa no relatorio de auditoria):
 
@@ -92,7 +92,7 @@ Contratos a vigiar (matriz completa no relatorio de auditoria):
 
 ---
 
-## 4. Analise de conflitos com as extensoes Aura
+## 4. Analise de conflitos com as extensoes NEXORA
 
 **Dry-run, sem tocar a worktree:**
 
@@ -114,11 +114,11 @@ git diff <merge-base> upstream/main -- <arquivo>
 
 **Atencao especifica:**
 
-- `memories/base.py` — os 4 metodos Aura do contrato do store (1626, 1642, 2129, 2141)
+- `memories/base.py` — os 4 metodos NEXORA do contrato do store (1626, 1642, 2129, 2141)
   ficam lado a lado com as 3 alteracoes upstream no mesmo arquivo
 - `memories/pg/retain.py` — `public_metadata` na comparacao do relabel vs upstream escrevendo
   `SET metadata = $4`
-- `memory_engine.py` — ~235 linhas do motor Aura dentro do arquivo mais volatil do repo
+- `memory_engine.py` — ~235 linhas do motor NEXORA dentro do arquivo mais volatil do repo
 - `retain/orchestrator.py` — a ordem do enrich (antes/depois do insert) e a posicao que o
   upstream `d8d03e044` mexeu
 
@@ -144,7 +144,7 @@ Resolver:
 Se o grafo de migrations ficar com 2 heads, criar a **revisao de merge**:
 
 ```python
-# hindsight-api-slim/hindsight_api/alembic/versions/<novo>_merge_aura_and_upstream_heads.py
+# hindsight-api-slim/hindsight_api/alembic/versions/<novo>_merge_nexora_and_upstream_heads.py
 revision = "<novo>"
 down_revision = ("d8db3b253158", "d4f8b2e6a1c9")
 ```
@@ -153,7 +153,7 @@ Precedentes no repo: `8c6fa6f7230b`, `c1d2e3f4a5b6`, `e1f2a3b4c5d6`, `e5b1c7d3a9
 `h3i4j5k6l7m8`, `m3rg3h3ad5f6` (4 com `down_revision` tupla). A revisao precisa ter o
 dispatcher `run_for_dialect` com slots `pg`/`oracle` (`tests/test_migration_shape.py`).
 
-**Nao** alterar o `down_revision` da migration do Aura (`d8db3b253158`) — reescreve historico
+**Nao** alterar o `down_revision` da migration do NEXORA (`d8db3b253158`) — reescreve historico
 publicado e empurra o proximo upstream para 2 heads de novo.
 
 ---
@@ -179,20 +179,20 @@ e os 4 SDKs (Python, TypeScript, Rust, Go). **Nunca editar a mao.**
 ./scripts/hooks/lint.sh
 LINT_ALL=1 ./scripts/hooks/lint.sh
 
-# Suíte Aura + contract tests
+# Suíte NEXORA + contract tests
 cd hindsight-api-slim && uv run pytest \
-  tests/test_aura_metadata_persistence.py \
-  tests/test_aura_retain.py tests/test_aura_episodes.py \
-  tests/test_aura_provenance.py tests/test_aura_working_memory.py \
-  tests/test_aura_recall_episodes.py tests/test_aura_recall_episodes_api.py \
+  tests/test_nexora_metadata_persistence.py \
+  tests/test_nexora_retain.py tests/test_nexora_episodes.py \
+  tests/test_nexora_provenance.py tests/test_nexora_working_memory.py \
+  tests/test_nexora_recall_episodes.py tests/test_nexora_recall_episodes_api.py \
   tests/test_memories_extension.py tests/test_alembic_dag.py \
   tests/test_migration_shape.py tests/test_store_table_boundary.py -q
 
 # Blackbox
-cd ../hindsight-system-tests && uv run pytest tests/test_120_aura_episode_recall.py -v
+cd ../hindsight-system-tests && uv run pytest tests/test_120_nexora_episode_recall.py -v
 ```
 
-Matriz de cenarios criticos: `docs/research/aura-regression-matrix.md`.
+Matriz de cenarios criticos: `docs/research/nexora-regression-matrix.md`.
 
 ---
 
@@ -209,7 +209,7 @@ Para cada schema de tenant:
 uv run hindsight-admin run-db-migration --schema tenant_<x>
 ```
 
-Conferir: **1 head**, tabelas Aura criadas em cada schema, `memory_units.episode_id` presente nas
+Conferir: **1 head**, tabelas NEXORA criadas em cada schema, `memory_units.episode_id` presente nas
 DUAS tabelas (`memory_units` e `invalidated_memory_units`).
 
 ---
@@ -223,7 +223,7 @@ git branch -D sync/upstream-<data>
 git switch main
 ```
 
-Rollback de **dados** = o restore. Por isso a extensao de backup/restore do Aura
+Rollback de **dados** = o restore. Por isso a extensao de backup/restore do NEXORA
 (ADR-0017 §6.5) deve entrar **antes** de qualquer merge que mude o schema.
 
 ---

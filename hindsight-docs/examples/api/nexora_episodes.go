@@ -36,7 +36,7 @@ func main() {
 	// Doc Examples
 	// =============================================================================
 
-	// [docs:aura-episodes-basic]
+	// [docs:nexora-episodes-basic]
 	response, _, _ := client.MemoryAPI.AuraRecallEpisodes(ctx, "my-bank").
 		AuraEpisodeRecallRequest(hindsight.AuraEpisodeRecallRequest{
 			Query: "What was the problem with the Proxmox backups and how did we solve it?",
@@ -69,9 +69,9 @@ func main() {
 	// - MatchedMemoryIds: the facts the query matched directly
 	// - EventCount:       how many events the episode carries in this response
 	// - EventsTruncated:  whether MaxEventsPerEpisode cut the episode short
-	// [/docs:aura-episodes-basic]
+	// [/docs:nexora-episodes-basic]
 
-	// [docs:aura-episodes-options]
+	// [docs:nexora-episodes-options]
 	limit := int32(3)
 	maxEvents := int32(10)
 	trace := true
@@ -85,7 +85,7 @@ func main() {
 
 	fmt.Println(detailed.GetCandidateCount(), "episodes were candidates")
 	fmt.Println(detailed.GetTotalEvents(), "events came back")
-	// [/docs:aura-episodes-options]
+	// [/docs:nexora-episodes-options]
 
 	// =============================================================================
 	// Cleanup (not shown in docs)

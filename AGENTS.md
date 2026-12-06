@@ -33,7 +33,7 @@ four parallel strategies — semantic, BM25, graph, temporal — plus cross-enco
 - `hindsight-embed/` — embedded CLI and local daemon manager
 - `hindsight-dev/` — dev tools and benchmarks
 - `scripts/` — repo utilities (dev servers, lint hooks, benchmarks, codegen)
-- `docs/` — fork-local design docs for the Aura work
+- `docs/` — fork-local design docs for the NEXORA work
 
 ## Execution rules
 
@@ -47,7 +47,7 @@ four parallel strategies — semantic, BM25, graph, temporal — plus cross-enco
 - Before a complex change, give a short implementation plan; break large work into verifiable stages
 - At each milestone report only: what changed, files modified, tests run, results, blockers
 
-## Aura engine constraints
+## NEXORA engine constraints
 
 - Preserve Python, PostgreSQL and pgvector, and Hindsight compatibility
 - Migrations are additive only
@@ -56,16 +56,17 @@ four parallel strategies — semantic, BM25, graph, temporal — plus cross-enco
 - Keep new recall capabilities additive; do not change existing recall contracts without explicit authorization
 - Preserve deterministic behavior where required
 
-### Aura work in progress
+### NEXORA work in progress
 
-`hindsight-auradesk` evolves Hindsight with the Aura engine. Phase B (retain intelligence) and
+`hindsight-nexoradesk` evolves Hindsight with the NEXORA engine. Phase B (retain intelligence) and
 Phase C.1 (episode recall) are published on `main`.
 
-- `hindsight-api-slim/hindsight_api/engine/aura/` — `classifier.py`, `episodes.py`, `models.py`, `promotion.py`, `provenance.py`, `retain_hook.py`, `store.py`, `working_memory.py`, and `recall/episodes.py` (Phase C.1 episode recall)
+- `hindsight-api-slim/hindsight_api/engine/nexora/` — `classifier.py`, `episodes.py`, `models.py`, `promotion.py`, `provenance.py`, `retain_hook.py`, `store.py`, `working_memory.py`, and `recall/episodes.py` (Phase C.1 episode recall)
 - Migration `d8db3b253158` adds `episodes`, `procedures`, `procedure_history`, `working_memory`, `memory_unit_history`, and `memory_units.episode_id`
-- Phase C.1 endpoint: `POST /v1/default/banks/{bank_id}/aura/recall/episodes` — additive; the standard `memories/recall` is untouched
+- Phase C.1 endpoint: `POST /v1/default/banks/{bank_id}/nexora/recall/episodes` — additive; the standard `memories/recall` is untouched
 - Design docs in `docs/architecture/` and `docs/research/`; roadmap in `docs/roadmap.md`
-- Baseline runner: `scripts/run-aura-baseline-tests.sh`; tests in `hindsight-api-slim/tests/test_aura_*.py`
+- Baseline runner: `scripts/run-nexora-baseline-tests.sh`; tests in `hindsight-api-slim/tests/test_nexora_*.py`
+  (os arquivos em disco ainda se chamam `test_aura_*` ate a Etapa B da ADR-0018)
 - Only the Postgres store links `memory_units.episode_id` — keep it behind the memories store interface
 
 ## Code style

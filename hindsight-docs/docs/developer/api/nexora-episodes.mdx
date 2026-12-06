@@ -2,7 +2,7 @@
 sidebar_position: 13
 ---
 
-# Recall Episodes (Aura)
+# Recall Episodes (NEXORA)
 
 Retrieve a whole experience, not just the facts that look like the question.
 
@@ -21,14 +21,14 @@ import TabItem from '@theme/TabItem';
 import CodeSnippet from '@site/src/components/CodeSnippet';
 
 {/* Import raw source files */}
-import auraEpisodesPy from '!!raw-loader!@site/examples/api/aura_episodes.py';
-import auraEpisodesMjs from '!!raw-loader!@site/examples/api/aura_episodes.mjs';
-import auraEpisodesSh from '!!raw-loader!@site/examples/api/aura_episodes.sh';
-import auraEpisodesGo from '!!raw-loader!@site/examples/api/aura_episodes.go';
+import nexoraEpisodesPy from '!!raw-loader!@site/examples/api/nexora_episodes.py';
+import nexoraEpisodesMjs from '!!raw-loader!@site/examples/api/nexora_episodes.mjs';
+import nexoraEpisodesSh from '!!raw-loader!@site/examples/api/nexora_episodes.sh';
+import nexoraEpisodesGo from '!!raw-loader!@site/examples/api/nexora_episodes.go';
 
-:::info This is an Aura Memory Engine endpoint
-Episode recall is part of the Aura Memory Engine, which is being developed on
-top of Hindsight. It is additive: `POST /v1/default/banks/{bank_id}/memories/recall`
+:::info This is a NEXORA endpoint
+Episode recall is part of the NEXORA memory intelligence layer, built on top of
+Hindsight. It is additive: `POST /v1/default/banks/{bank_id}/memories/recall`
 behaves exactly as it always did.
 :::
 
@@ -41,16 +41,16 @@ and start the server.
 
 <Tabs>
 <TabItem value="python" label="Python">
-<CodeSnippet code={auraEpisodesPy} section="aura-episodes-basic" language="python" />
+<CodeSnippet code={nexoraEpisodesPy} section="nexora-episodes-basic" language="python" />
 </TabItem>
 <TabItem value="node" label="Node.js">
-<CodeSnippet code={auraEpisodesMjs} section="aura-episodes-basic" language="javascript" />
+<CodeSnippet code={nexoraEpisodesMjs} section="nexora-episodes-basic" language="javascript" />
 </TabItem>
 <TabItem value="cli" label="CLI">
-<CodeSnippet code={auraEpisodesSh} section="aura-episodes-basic" language="bash" />
+<CodeSnippet code={nexoraEpisodesSh} section="nexora-episodes-basic" language="bash" />
 </TabItem>
 <TabItem value="go" label="Go">
-<CodeSnippet code={auraEpisodesGo} section="aura-episodes-basic" language="go" />
+<CodeSnippet code={nexoraEpisodesGo} section="nexora-episodes-basic" language="go" />
 </TabItem>
 </Tabs>
 
@@ -107,16 +107,16 @@ episodes.
 
 <Tabs>
 <TabItem value="python" label="Python">
-<CodeSnippet code={auraEpisodesPy} section="aura-episodes-options" language="python" />
+<CodeSnippet code={nexoraEpisodesPy} section="nexora-episodes-options" language="python" />
 </TabItem>
 <TabItem value="node" label="Node.js">
-<CodeSnippet code={auraEpisodesMjs} section="aura-episodes-options" language="javascript" />
+<CodeSnippet code={nexoraEpisodesMjs} section="nexora-episodes-options" language="javascript" />
 </TabItem>
 <TabItem value="cli" label="CLI">
-<CodeSnippet code={auraEpisodesSh} section="aura-episodes-options" language="bash" />
+<CodeSnippet code={nexoraEpisodesSh} section="nexora-episodes-options" language="bash" />
 </TabItem>
 <TabItem value="go" label="Go">
-<CodeSnippet code={auraEpisodesGo} section="aura-episodes-options" language="go" />
+<CodeSnippet code={nexoraEpisodesGo} section="nexora-episodes-options" language="go" />
 </TabItem>
 </Tabs>
 

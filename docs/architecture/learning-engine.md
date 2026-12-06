@@ -1,6 +1,6 @@
-# Aura Memory Engine — Learning Engine
+# NEXORA Memory Engine — Learning Engine
 
-This document describes how Aura turns experience into reusable operational
+This document describes how NEXORA turns experience into reusable operational
 knowledge (procedural memory) while preserving evidence, confidence, and history.
 
 ---
@@ -80,7 +80,7 @@ Stored in `procedures` table (see `memory-model.md`):
   "evidence_memory_ids": ["mu_aaa", "mu_bbb"],
   "applicable_contexts": {
     "domains": ["proxmox", "linux-admin"],
-    "projects": ["aura-infra"],
+    "projects": ["nexora-infra"],
     "tags": ["backup-recovery"]
   },
   "success_count": 3,
@@ -123,7 +123,7 @@ closed episode
   → if outcome verified: status = validated
 ```
 
-Implementation: `engine/aura/procedure_extraction.py`.
+Implementation: `engine/nexora/procedure_extraction.py`.
 
 ### 4.3 Validation
 
@@ -227,4 +227,4 @@ actions, but it never reports execution success without evidence.
 ---
 
 *Procedural memory turns raw experience into actionable, evidence-backed
-knowledge — the core learning capability of Aura.*
+knowledge — the core learning capability of NEXORA.*

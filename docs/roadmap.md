@@ -1,4 +1,4 @@
-# Aura Memory Engine — Roadmap
+# NEXORA Memory Engine — Roadmap
 
 Phased delivery plan. Each phase ends with tests, documentation update, and
 benchmark recording.
@@ -12,10 +12,10 @@ benchmark recording.
 - [x] Map architecture (retain, recall, reflect, consolidation, schema).
 - [x] Identify existing test and benchmark infrastructure.
 - [x] Run baseline tests and record results.
-- [x] Create baseline test runner `scripts/run-aura-baseline-tests.sh`.
+- [x] Create baseline test runner `scripts/run-nexora-baseline-tests.sh`.
 - [x] Document findings in `docs/research/implementation-audit.md`.
 - [x] Create architecture docs:
-  - `docs/architecture/aura-memory-engine.md`
+  - `docs/architecture/nexora-memory-engine.md`
   - `docs/architecture/memory-model.md`
   - `docs/architecture/retrieval-engine.md`
   - `docs/architecture/learning-engine.md`
@@ -35,12 +35,12 @@ benchmark recording.
 - [x] Intake classifier (`memory_kind`): preference, technical, experience,
       decision, transient, state_change, disposable.
 - [x] Episode grouping during retain (shared entities + temporal proximity).
-- [x] Provenance enrichment: `aura_provenance_kind`,
-      `aura_provenance_confidence`, `aura_source_document_id`,
-      `aura_attachment_ids`.
+- [x] Provenance enrichment: `nexora_provenance_kind`,
+      `nexora_provenance_confidence`, `nexora_source_document_id`,
+      `nexora_attachment_ids`.
 - [x] Working memory table + promotion rules (persist / working_memory / drop).
-- [x] Tests: `tests/test_aura_retain.py`, `tests/test_aura_episodes.py`,
-      `tests/test_aura_provenance.py`, `tests/test_aura_working_memory.py`.
+- [x] Tests: `tests/test_nexora_retain.py`, `tests/test_nexora_episodes.py`,
+      `tests/test_nexora_provenance.py`, `tests/test_nexora_working_memory.py`.
 
 **Deliverables:** smarter retain + episode recovery tests.
 
@@ -52,17 +52,17 @@ benchmark recording.
 
 Architecture proposal: [`docs/architecture/recall-intelligence.md`](./recall-intelligence.md)
 
-- [x] `POST /v1/default/banks/{id}/aura/recall/episodes` — **implemented.**
-      The endpoint, the engine (`engine/aura/recall/episodes.py`), the store
+- [x] `POST /v1/default/banks/{id}/nexora/recall/episodes` — **implemented.**
+      The endpoint, the engine (`engine/nexora/recall/episodes.py`), the store
       reads and the tests are in; the standard recall is untouched.
-- [ ] `POST /v1/default/banks/{id}/aura/recall/relational`
-- [ ] `POST /v1/default/banks/{id}/aura/recall/temporal`
-- [ ] Context assembly module (`engine/aura/context_assembly.py`).
-- [x] Extend `SearchTracer` for Aura diagnostics (an optional `aura` section
+- [ ] `POST /v1/default/banks/{id}/nexora/recall/relational`
+- [ ] `POST /v1/default/banks/{id}/nexora/recall/temporal`
+- [ ] Context assembly module (`engine/nexora/context_assembly.py`).
+- [x] Extend `SearchTracer` for NEXORA diagnostics (an optional `nexora` section
       on the existing `SearchTrace`).
-- [x] Tests: episode reconstruction (`tests/test_aura_recall_episodes.py`,
-      `tests/test_aura_recall_episodes_api.py`, and the blackbox story
-      `hindsight-system-tests/tests/test_120_aura_episode_recall.py`).
+- [x] Tests: episode reconstruction (`tests/test_nexora_recall_episodes.py`,
+      `tests/test_nexora_recall_episodes_api.py`, and the blackbox story
+      `hindsight-system-tests/tests/test_120_nexora_episode_recall.py`).
 - [x] Benchmarks: the experience-recovery benchmark
       (`hindsight-dev/benchmarks/experience_recovery/`) measures the episode
       recall against the standard recall; the recorded baseline is in
@@ -107,7 +107,7 @@ Architecture proposal: [`docs/architecture/recall-intelligence.md`](./recall-int
 - [ ] Procedure extraction from closed episodes.
 - [ ] Outcome reporting API.
 - [ ] Validation checker (evidence required).
-- [ ] `POST /banks/{id}/aura/recall/procedures`
+- [ ] `POST /banks/{id}/nexora/recall/procedures`
 - [ ] Reflect tools for procedures.
 - [ ] Tests: success, failure, invalid-evidence rejection.
 

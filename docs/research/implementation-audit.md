@@ -1,9 +1,9 @@
-# Aura Memory Engine — Implementation Audit
+# NEXORA Memory Engine — Implementation Audit
 
 > Phase A deliverable, updated during Phase B. Baseline architectural map of
-> the Hindsight fork and Aura additions.
+> the Hindsight fork and NEXORA additions.
 
-Repository: `https://github.com/RAGton/hindsight-auradesk`
+Repository: `https://github.com/RAGton/hindsight-nexoradesk`
 Upstream reference: `https://github.com/vectorize-io/hindsight`
 Branch audited: `main`
 Head: `c828c7e41`
@@ -23,7 +23,7 @@ Python backend (`hindsight-api-slim/hindsight_api`) implements:
 - Reflect agent with tool-use retrieval over mental models, observations, and raw facts.
 - PostgreSQL/pgvector schema with Alembic migrations.
 
-The goal of Aura Memory Engine is not to replace this foundation, but to
+The goal of NEXORA Memory Engine is not to replace this foundation, but to
 strengthen it along five dimensions:
 
 1. **Episodic memory** — recover full experience sequences, not atomic facts.
@@ -74,7 +74,7 @@ HTTP/MCP retain
   → retain/embedding_processing.py::generate_embeddings_batch()
   → retain/link_creation.py (temporal / semantic / causal links)
   → memories/postgres.py + memories/pg/writes.py::insert_facts()
-  → engine/aura/retain_hook.py::apply_aura_retain_enrichment()
+  → engine/nexora/retain_hook.py::apply_nexora_retain_enrichment()
        ├── classify intake (memory_kind)
        ├── enrich provenance (kind, confidence, source, attachments)
        ├── decide persistence (drop / working_memory / persist)
@@ -257,7 +257,7 @@ Managed by Alembic. Initial schema in
 | `audit_log` | Audit events. |
 | `file_storage` | Blob storage for uploads. |
 
-### 4.2 `memory_units` columns relevant to Aura
+### 4.2 `memory_units` columns relevant to NEXORA
 
 - `id`, `bank_id`, `document_id`
 - `text`, `context`, `embedding` (`Vector(384)`)
@@ -296,7 +296,7 @@ HTTP POST /banks/{id}/retain
   → async_operations row enqueued for consolidation
 ```
 
-**What already supports Aura goals:**
+**What already supports NEXORA goals:**
 
 - Fact typing (`world` vs `experience`/assistant).
 - Temporal extraction (`occurred_start`, `occurred_end`, `mentioned_at`).
@@ -306,7 +306,7 @@ HTTP POST /banks/{id}/retain
 - Idempotent retain via `operation_id` and content hashing.
 - Async crash recovery via `async_operations` checkpoints.
 
-**Gaps for Aura:**
+**Gaps for NEXORA:**
 
 - No explicit `episode` grouping across related facts.
 - No classification into preference / technical / decision / disposable.
@@ -332,7 +332,7 @@ HTTP POST /banks/{id}/recall
   → SearchTracer (optional)
 ```
 
-**What already supports Aura goals:**
+**What already supports NEXORA goals:**
 
 - Hybrid retrieval (4 arms).
 - Entity/graph expansion.
@@ -340,7 +340,7 @@ HTTP POST /banks/{id}/recall
 - Recency and evidence-strength scoring.
 - Detailed tracing via `SearchTracer`.
 
-**Gaps for Aura:**
+**Gaps for NEXORA:**
 
 - No explicit episodic reconstruction (recover the whole Proxmox→backup→failure sequence).
 - No relational depth budget exposed to callers.
@@ -357,13 +357,13 @@ HTTP POST /banks/{id}/reflect
   → produces answer (optionally structured via response_schema)
 ```
 
-**What already supports Aura goals:**
+**What already supports NEXORA goals:**
 
 - Agentic evidence gathering.
 - Hierarchical retrieval (mental models → observations → raw facts).
 - Structured output extraction.
 
-**Gaps for Aura:**
+**Gaps for NEXORA:**
 
 - Does not explicitly classify conclusions as fact/inference/hypothesis/procedure.
 - No contradiction/contradiction-resolution workflow.
@@ -381,7 +381,7 @@ background worker → run_consolidation_job
   → tracks provenance via source_memory_ids and history
 ```
 
-**What already supports Aura goals:**
+**What already supports NEXORA goals:**
 
 - Bottom-up knowledge synthesis.
 - Proof counts and source memory lists.
@@ -389,7 +389,7 @@ background worker → run_consolidation_job
 - Semantic deduplication.
 - Temporal bounds aggregation.
 
-**Gaps for Aura:**
+**Gaps for NEXORA:**
 
 - No explicit contradiction detection and confidence re-evaluation.
 - No procedure extraction from successful/failed experience sequences.
@@ -428,7 +428,7 @@ cd hindsight-system-tests && uv run pytest tests/ -v
 ```
 
 These exercise the full server through the generated Python client with stub
-LLM/embedder/reranker. Many tests map directly to Aura goals:
+LLM/embedder/reranker. Many tests map directly to NEXORA goals:
 
 - `test_70_entities_and_graph.py`
 - `test_72_entity_resolution.py`
@@ -501,7 +501,7 @@ Currently **absent**. A new subsystem should:
 
 ### 7.6 Observability
 
-`SearchTracer` exists but is opt-in and phases-only mode is coarse. Aura should:
+`SearchTracer` exists but is opt-in and phases-only mode is coarse. NEXORA should:
 
 - Always log lightweight recall diagnostics.
 - Expose query strategy, candidate counts, per-arm scores, reranker, final selection, tokens, latency.
@@ -520,7 +520,7 @@ Currently **absent**. A new subsystem should:
 
 ## 8. Safe Evolution Strategy
 
-The schema already has the columns needed for the first Aura enhancements
+The schema already has the columns needed for the first NEXORA enhancements
 (`metadata` JSONB, `fact_type`, temporal columns, `memory_links`, `entities`).
 We can therefore add most intelligence **additively**:
 
@@ -531,10 +531,10 @@ We can therefore add most intelligence **additively**:
    - `memory_kind` classification (additive enum or metadata).
 
 2. **New engine modules** alongside existing ones:
-   - `engine/aura/episodes.py`
-   - `engine/aura/procedures.py`
-   - `engine/aura/context_assembly.py`
-   - `engine/aura/observability.py`
+   - `engine/nexora/episodes.py`
+   - `engine/nexora/procedures.py`
+   - `engine/nexora/context_assembly.py`
+   - `engine/nexora/observability.py`
 
 3. **Reuse existing pipelines**:
    - Hook episode grouping into `retain/orchestrator.py`.
@@ -542,7 +542,7 @@ We can therefore add most intelligence **additively**:
    - Add new recall modes without removing the 4-arm default.
 
 4. **Preserve API contracts**:
-   - New endpoints under `/banks/{id}/aura/...`.
+   - New endpoints under `/banks/{id}/nexora/...`.
    - Existing `/retain`, `/recall`, `/reflect` keep current behavior unless
      caller opts into new flags.
 

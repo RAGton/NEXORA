@@ -21,10 +21,12 @@
 # Operation-level skips
 # ---------------------------------------------------------------------------
 [skip]
-# Aura Memory Engine episode recall: an Aura-specific retrieval mode that returns a
-# reconstructed experience rather than facts. It ships as an API endpoint first; the
-# CLI has no command for it yet.
-aura_recall_episodes = "Aura Memory Engine episode recall (Phase C); API-only for now, no CLI command"
+# NEXORA episode recall: a retrieval mode that returns a reconstructed experience
+# rather than facts. It ships as an API endpoint first; the CLI has no command for
+# it yet. The `aura_recall_episodes` entry below stays while the deprecated alias
+# keeps its operation id in the spec.
+nexora_recall_episodes = "NEXORA episode recall; API-only for now, no CLI command"
+aura_recall_episodes = "Deprecated alias of nexora_recall_episodes; API-only for now, no CLI command"
 
 # UI-only endpoint powering the control-plane knowledge bank stats chart, like
 # get_memories_timeseries below; `kb get` shows the counts.

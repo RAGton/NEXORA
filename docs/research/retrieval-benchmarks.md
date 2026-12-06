@@ -1,4 +1,4 @@
-# Aura Memory Engine — Retrieval Benchmarks
+# NEXORA Memory Engine — Retrieval Benchmarks
 
 This document records retrieval quality and performance measurements. All
 claims of improvement must be backed by numbers here.
@@ -7,7 +7,7 @@ claims of improvement must be backed by numbers here.
 
 ## 1. Baseline
 
-Recorded against the Hindsight codebase before Aura enhancements.
+Recorded against the Hindsight codebase before NEXORA enhancements.
 
 ### 1.1 Environment
 
@@ -24,7 +24,7 @@ Recorded against the Hindsight codebase before Aura enhancements.
 ### 1.2 Test suite baseline
 
 ```bash
-./scripts/run-aura-baseline-tests.sh
+./scripts/run-nexora-baseline-tests.sh
 ```
 
 | Metric | Value |
@@ -61,7 +61,7 @@ fact-level retrieval ranks the first line of the story and leaves the rest.
 The harness lives in `hindsight-dev/benchmarks/experience_recovery/`: 29 authored
 incidents of four dated events each, retained through the real retain pipeline
 with a stubbed extraction, then measured over both arms — the standard recall
-and the Aura episode recall — with the same corpus in the same bank.
+and the NEXORA episode recall — with the same corpus in the same bank.
 
 ```bash
 cd hindsight-dev
@@ -74,7 +74,7 @@ Measured 2026-11-29 on the 29-incident corpus (PostgreSQL via pg0, local
 sentence-transformers, local cross-encoder). The artifact is
 `hindsight-dev/benchmarks/experience_recovery/baseline_report.json`.
 
-| Metric | Baseline (standard recall) | Aura (episode recall) |
+| Metric | Baseline (standard recall) | NEXORA (episode recall) |
 |--------|---------------------------|------------------------|
 | Recall@1 | 0.250 | **0.862** |
 | Recall@3 | 0.569 | **0.966** |
@@ -93,7 +93,7 @@ sentence-transformers, local cross-encoder). The artifact is
 
 The two arms answer with different things, so the ranking metrics are **not
 directly comparable**: the baseline ranks facts (several of the top K can belong
-to the same incident), the Aura arm ranks episodes (the whole episode is the
+to the same incident), the NEXORA arm ranks episodes (the whole episode is the
 unit, so only one of the top K can be the target). That asymmetry is why the
 baseline's Precision@K is the higher number.
 
@@ -124,7 +124,7 @@ What the comparison does support:
 - The baseline's answer is bounded by its own token budget; a smaller budget
   would shrink its reconstruction rate, and with it its advantage on that
   metric.
-- The Aura arm does not rerank its episodes with a cross-encoder. That is why
+- The NEXORA arm does not rerank its episodes with a cross-encoder. That is why
   it is fast, and it is also why its ranking is weaker where a reranker helps.
 
 ---
@@ -136,8 +136,8 @@ What the comparison does support:
 | Retain (10 facts) | TBD | TBD | |
 | Recall (4 arms) | TBD | TBD | |
 | Recall + rerank | TBD | TBD | |
-| Episode recall | 49 ms | 79 ms | after Aura; 29-incident corpus, p95 not p99 |
-| Procedure recall | TBD | TBD | after Aura |
+| Episode recall | 49 ms | 79 ms | after NEXORA; 29-incident corpus, p95 not p99 |
+| Procedure recall | TBD | TBD | after NEXORA |
 
 ---
 
@@ -147,7 +147,7 @@ What the comparison does support:
 |-----------|------------------|----------------|-----------|
 | Standard recall | TBD | TBD | 0 |
 | Reflect (avg) | TBD | TBD | TBD |
-| Aura episode extraction | TBD | TBD | TBD |
+| NEXORA episode extraction | TBD | TBD | TBD |
 
 ---
 

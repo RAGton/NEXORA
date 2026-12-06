@@ -10,7 +10,7 @@
 
 ---
 
-**Documentation** · **Aura Memory Engine** · **Quick Start** · **Core Concepts** · **License**
+**Documentation** · **Memory Intelligence** · **Quick Start** · **Core Concepts** · **License**
 
 ---
 
@@ -21,14 +21,14 @@ agent memory systems focus on recalling conversation history. NEXORA is focused 
 that **learn**, not just remember.
 
 It is built on the shoulders of **Hindsight** — the open-source agent memory system by
-[Vectorize AI](https://vectorize.io) — and extends it with the **Aura Memory Engine**, a memory
-intelligence layer that classifies what enters the system, groups related experience into
-episodes, and tracks where every fact came from.
+[Vectorize AI](https://vectorize.io) — and extends it with a **memory intelligence layer** that
+classifies what enters the system, groups related experience into episodes, and tracks where every
+fact came from.
 
 **NEXORA is a fork.** The upstream Hindsight is MIT-licensed and remains the core of this
 project. See [License](#license) for the copyright of both.
 
-### What the Aura Memory Engine adds
+### What NEXORA adds
 
 | | Upstream Hindsight | NEXORA |
 |---|---|---|
@@ -36,7 +36,7 @@ project. See [License](#license) for the copyright of both.
 | **Provenance** | None | Every fact carries **how it was learned** and **how confident** the system is — declared, extracted, observed, inferred |
 | **Grouping** | Flat facts + derived observations | Related experiences grouped into **episodes** — a sequence, not a pile of facts |
 | **Retrieval** | 4 arms (semantic, BM25, graph, temporal) | The same 4 arms, plus **episode recall** — returns whole experience sequences, not isolated facts |
-| **Endpoint** | `memories/recall` | `memories/recall` and `aura/recall/episodes` |
+| **Endpoint** | `memories/recall` | `memories/recall` and `aura/recall/episodes` (renaming to `nexora/recall/episodes` — see ADR-0018) |
 
 On the experience-recovery benchmark, episode recall reaches **Recall@1 0.862** against the
 standard recall's 0.250, keeps chronology at **1.000** against 0.241, and does it in **49 ms**
@@ -144,9 +144,9 @@ const main = async () => {
 main();
 ```
 
-### 3. Recall a whole episode (NEXORA)
+### 3. Recall a whole episode
 
-The Aura endpoint returns the **sequence**, with each event carrying its own provenance and
+The episode endpoint returns the **sequence**, with each event carrying its own provenance and
 confidence:
 
 ```bash
@@ -311,7 +311,7 @@ relevant memories.
 | Path | What it is |
 |---|---|
 | `hindsight-api-slim/` | The core FastAPI server and memory engine — the code that matters most |
-| `hindsight-api-slim/hindsight_api/engine/aura/` | **The Aura Memory Engine** — classifier, provenance, promotion, episodes, working memory, episode recall |
+| `hindsight-api-slim/hindsight_api/engine/aura/` | **The NEXORA memory intelligence layer** — classifier, provenance, promotion, episodes, working memory, episode recall |
 | `hindsight-api-slim/hindsight_api/engine/memories/` | The memories store contract and the Postgres implementation |
 | `hindsight-control-plane/` | Admin UI |
 | `hindsight-cli/` | CLI tool (Rust) |
@@ -342,7 +342,7 @@ cd hindsight-system-tests && uv run pytest tests/ -v   # blackbox
 MIT — see [LICENSE](./LICENSE).
 
 Copyright (c) 2025 Vectorize AI, Inc. (upstream Hindsight) and
-Copyright (c) 2026 Gabriel Aguiar Rocha and the NEXORA contributors (the Aura Memory Engine
+Copyright (c) 2026 Gabriel Aguiar Rocha and the NEXORA contributors (the memory intelligence layer
 and all NEXORA-specific work).
 
 ---
@@ -350,13 +350,13 @@ and all NEXORA-specific work).
 ## Credits
 
 - **Hindsight** by [Vectorize AI](https://vectorize.io) — the upstream this project is built on.
-- **Aura Memory Engine** by [Gabriel Aguiar Rocha](https://github.com/RAGton) — the memory
+- **Memory intelligence** by [Gabriel Aguiar Rocha](https://github.com/RAGton) — the memory
   intelligence layer: intake classification, provenance, episodes, episode recall.
 
 <div align="center">
 
 ![NEXORA](./NEXORA.jpg)
 
-**NEXORA** — *the Hindsight core, with an Aura.*
+**NEXORA** — *the Hindsight core, with an NEXORA.*
 
 </div>

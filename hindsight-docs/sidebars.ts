@@ -172,7 +172,7 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: 'doc',
-          id: 'developer/api/aura-episodes',
+          id: 'developer/api/nexora-episodes',
           label: 'Recall Episodes',
           customProps: { icon: 'lu-layers' },
         },
