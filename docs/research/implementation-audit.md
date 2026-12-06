@@ -3,7 +3,7 @@
 > Phase A deliverable, updated during Phase B. Baseline architectural map of
 > the Hindsight fork and NEXORA additions.
 
-Repository: `https://github.com/RAGton/hindsight-nexoradesk`
+Repository: `https://github.com/RAGton/hindsight-auradesk`
 Upstream reference: `https://github.com/vectorize-io/hindsight`
 Branch audited: `main`
 Head: `c828c7e41`
@@ -74,7 +74,7 @@ HTTP/MCP retain
   → retain/embedding_processing.py::generate_embeddings_batch()
   → retain/link_creation.py (temporal / semantic / causal links)
   → memories/postgres.py + memories/pg/writes.py::insert_facts()
-  → engine/nexora/retain_hook.py::apply_nexora_retain_enrichment()
+  → engine/aura/retain_hook.py::apply_aura_retain_enrichment()
        ├── classify intake (memory_kind)
        ├── enrich provenance (kind, confidence, source, attachments)
        ├── decide persistence (drop / working_memory / persist)
@@ -531,10 +531,10 @@ We can therefore add most intelligence **additively**:
    - `memory_kind` classification (additive enum or metadata).
 
 2. **New engine modules** alongside existing ones:
-   - `engine/nexora/episodes.py`
-   - `engine/nexora/procedures.py`
-   - `engine/nexora/context_assembly.py`
-   - `engine/nexora/observability.py`
+   - `engine/aura/episodes.py`
+   - `engine/aura/procedures.py`
+   - `engine/aura/context_assembly.py`
+   - `engine/aura/observability.py`
 
 3. **Reuse existing pipelines**:
    - Hook episode grouping into `retain/orchestrator.py`.

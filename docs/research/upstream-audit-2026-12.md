@@ -16,7 +16,7 @@ foi executado durante a auditoria.
 |---|---|
 | Branch | `main` |
 | HEAD | `69142c696700db8f1ca436f1ff2a63d79de69150` |
-| `origin` | `https://github.com/RAGton/NEXORA` (era `ragton/hindsight-nexoradesk`) |
+| `origin` | `https://github.com/RAGton/NEXORA` (era `ragton/hindsight-auradesk`) |
 | `upstream` | `https://github.com/hindsightai/hindsight.git` |
 | `origin/main` | `ca2ba748f05753d07c5f299fda143a6efb6690ff` |
 | `upstream/main` | `75a7b99b197596afaad617a876341f6ea1114f5c` |
@@ -33,9 +33,9 @@ foi executado durante a auditoria.
 |---|---|---|---|---|---|
 | **Retain classico** | Extrai fatos, insere units, liga entidades | `MemoriesExtension.insert_facts` (`base.py:1600`) | `fact_extraction`, `orchestrator`, `pg/writes.py:91` | suite api-slim | **Implementado e testado** |
 | **Recall classico** | 4 arms + RRF + rerank | `recall_unified` (`base.py:2019`) | `search/retrieval.py:129`, `fusion.py:49` | suite api-slim | **Implementado e testado** |
-| **NEXORA Retain Hook (intake)** | Classifica, enriquece provenance, decide persistencia | `enrich_facts_with_nexora` (`base.py:1642`, default no-op) | **ORDEM**: antes do insert | 21 testes | **Implementado e testado** |
-| **NEXORA Retain Hook (episodios)** | Agrupa fatos em episodios, liga `episode_id` | `apply_nexora_retain_enrichment` (`base.py:1626`, default no-op) | **ORDEM**: depois do insert (precisa dos unit_ids) | 11 + 37 testes | **Implementado e testado** |
-| **Provenance** | kind + confidence + source + attachments | metadata `nexora_provenance_*` (`provenance.py:88-95`) | `ProcessedFact.metadata` | 7 testes | **Implementado e testado** |
+| **NEXORA Retain Hook (intake)** | Classifica, enriquece provenance, decide persistencia | `enrich_facts_with_aura` (`base.py:1642`, default no-op) | **ORDEM**: antes do insert | 21 testes | **Implementado e testado** |
+| **NEXORA Retain Hook (episodios)** | Agrupa fatos em episodios, liga `episode_id` | `apply_aura_retain_enrichment` (`base.py:1626`, default no-op) | **ORDEM**: depois do insert (precisa dos unit_ids) | 11 + 37 testes | **Implementado e testado** |
+| **Provenance** | kind + confidence + source + attachments | metadata `aura_provenance_*` (`provenance.py:88-95`) | `ProcessedFact.metadata` | 7 testes | **Implementado e testado** |
 | **Episodes** | Tabela + coluna + agrupamento | `episodes`, `memory_units.episode_id` | `fq_table`, `pg/episodes.py` | 11 + 37 + 5 blackbox | **Implementado e testado** |
 | **Episode Recall** | Endpoint + scoring | `api/http.py:6162`, `memory_engine.py:11765` | RRF, `entity_map_for_units`, `compute_recency_decay` | 37 + 10 + 5 | **Implementado e testado** |
 | **Working Memory** | Persistencia de item transitorio | `working_memory` table | `session_id` (nunca propagado) | 10 testes | **Parcialmente implementado** — codigo existe, wiring nao |
@@ -120,7 +120,7 @@ permaneceram; os 4 SDKs mantiveram o endpoint NEXORA.
 ### P1 — O NEXORA pode estar 100% desligado, em silencio
 
 - **Evidencia**: `orchestrator.py:924-927` e `:1004-1007` engolem a falha do hook em
-  `try/except`. Se `nexora_supported_by` (`retain_hook.py:45`) virar `False` —
+  `try/except`. Se `aura_supported_by` (`retain_hook.py:45`) virar `False` —
   `conn.backend_type == "postgresql"` e o upstream renomear o valor — o retain responde 200 e
   nao ha mais nada que o NEXORA deduziu.
 - **Correcao**: metrica + warning; e o `session_goal`/`session_id` hoje nunca chega ao hook.
@@ -134,8 +134,8 @@ permaneceram; os 4 SDKs mantiveram o endpoint NEXORA.
 
 ### P1 — Zero teste de isolamento por tenant no NEXORA
 
-- **Evidencia**: `grep -rn 'tenant' tests/test_nexora_*.py` → vazio. Existe isolamento por *bank*
-  (`test_nexora_recall_episodes.py:447,496`), que nao e a mesma coisa.
+- **Evidencia**: `grep -rn 'tenant' tests/test_aura_*.py` → vazio. Existe isolamento por *bank*
+  (`test_aura_recall_episodes.py:447,496`), que nao e a mesma coisa.
 
 ### P1 — `test_memories_extension.py` nao cobre o contrato NEXORA
 
@@ -210,7 +210,7 @@ permaneceram; os 4 SDKs mantiveram o endpoint NEXORA.
 | `recall_unified` + nomes dos arms | `memories/base.py:2019`, `search/fusion.py:76` | `source_names` e posicional → score do NEXORA zera em silencio |
 | 16 params posicionais do insert | `engine/db/ops.py:403` | Coluna nova no meio realoca o bind — falha silenciosa (ambos jsonb) |
 | `fq_table` / `STORE_TABLES` | `engine/schema.py:16-61` | `episodes` numa `STORE_TABLES` nova → `StoreTableAccessError` |
-| `backend_type` | `engine/db/base.py:47` | Valor renomeado → `nexora_supported_by` vira `False` → NEXORA desliga |
+| `backend_type` | `engine/db/base.py:47` | Valor renomeado → `aura_supported_by` vira `False` → NEXORA desliga |
 | `compute_recency_decay` | `search/reranking.py:63` | Assinatura muda → o score temporal do episodio quebra |
 | `canonical_name` | `memories/pg/graph.py:480` | Renomeado → `entity_score` zera em silencio |
 | `drop_null_values` / `as_string_metadata` | `engine/metadata_utils.py:22,29` | `public_metadata` perde a base |
@@ -221,9 +221,9 @@ permaneceram; os 4 SDKs mantiveram o endpoint NEXORA.
 
 | Suite | Resultado |
 |---|---|
-| `tests/test_nexora_metadata_persistence.py` (novo) | **21 passed** |
+| `tests/test_aura_metadata_persistence.py` (novo) | **21 passed** |
 | Suite NEXORA completa (7 arquivos) | **108 passed** |
-| `hindsight-system-tests/tests/test_120_nexora_episode_recall.py` | **5 passed** |
+| `hindsight-system-tests/tests/test_120_aura_episode_recall.py` | **5 passed** |
 | Probe re-send (temporario, removido) | **3 de 3 unidades perderam `nexora_*`** |
 | Probe de endpoints publicos (temporario, removido) | list/get/patch → `{'source': 'crm'}` (limpos) |
 | `./scripts/hooks/lint.sh` | **All lints passed** |
@@ -240,7 +240,7 @@ permaneceram; os 4 SDKs mantiveram o endpoint NEXORA.
    preserva a forma, nao o sentido.
 2. **Nao afirmar que o upstream e estavel onde nao e.** `memories/base.py`, `postgres.py`,
    `orchestrator.py`, `fact_storage.py`, `memory_engine.py` e `api/http.py` mudaram recentemente.
-3. **Nao afirmar que o NEXORA roda em Oracle.** O gate `nexora_supported_by` so permite Postgres
+3. **Nao afirmar que o NEXORA roda em Oracle.** O gate `aura_supported_by` so permite Postgres
    (`retain_hook.py:45`), e `_oracle_upgrade` do NEXORA nunca foi exercitado.
 4. **Nao afirmar que o working memory funciona.** Nao funciona: o `session_id` nunca chega.
 5. **Nao afirmar que o backup cobre o NEXORA.** Nao cobre.

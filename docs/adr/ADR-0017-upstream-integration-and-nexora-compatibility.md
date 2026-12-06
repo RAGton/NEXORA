@@ -2,7 +2,7 @@
 
 - **Status:** Proposta (aguarda aprovação do Gabriel)
 - **Data:** 2026-12-06
-- **Escopo:** `hindsight-api-slim/hindsight_api/` (core + `engine/nexora/`), migrations, backup/restore, contratos de API
+- **Escopo:** `hindsight-api-slim/hindsight_api/` (core + `engine/aura/`), migrations, backup/restore, contratos de API
 - **Complementa:** `docs/roadmap.md` (Fases B–F do NEXORA), `docs/architecture/nexora-memory-engine.md`
 - **Rastreabilidade:** fork `69142c696700db8f1ca436f1ff2a63d79de69150` · upstream `75a7b99b197596afaad617a876341f6ea1114f5c` · merge-base `c828c7e41527d0c4916cac0ba2b56334fed4a79d` · Python 3.11.18 · `hindsight-api-slim` 1.3.0 (upstream 1.3.1) · auditoria de 2026-12-06
 
@@ -10,10 +10,10 @@
 
 ## 1. Contexto
 
-`RAGton/hindsight-nexoradesk` é um fork de `hindsightai/hindsight` (o repositório oficial, anteriormente
+`RAGton/hindsight-auradesk` é um fork de `hindsightai/hindsight` (o repositório oficial, anteriormente
 sob a org `vectorize-io`). O fork carrega o **NEXORA Memory Engine**: uma extensão que adiciona
 classificação de intake, agrupamento de experiência em episódios, proveniência e um modo de recall
-por episódio (`POST /v1/default/banks/{id}/nexora/recall/episodes`).
+por episódio (`POST /v1/default/banks/{id}/aura/recall/episodes`).
 
 O upstream recebe atualizações com frequência. No momento desta auditoria o fork está **7 commits à
 frente e 109 atrás** do upstream, e o upstream já alterou 1.610 arquivos desde o merge-base
@@ -26,7 +26,7 @@ teste que garanta que a extensão NEXORA não regrediu o Hindsight original.
 ## 2. Problema arquitetural
 
 O NEXORA **não é um sistema paralelo** — é uma extensão fina sobre o core. O levantamento mecânico
-confirmou: não há duplicação estrutural entre `engine/nexora/` e o core. O NEXORA **consome** o
+confirmou: não há duplicação estrutural entre `engine/aura/` e o core. O NEXORA **consome** o
 classificador, o RRF, o decay de recência e o mapa de entidades que já existem. Ele acrescenta
 quatro coisas que o core não tem: `memory_kind`, agrupamento em episódios, proveniência com
 confiança, e o modo de recall por episódio.
@@ -39,7 +39,7 @@ que engole a falha (`orchestrator.py:924-927` e `:1004-1007`).
 
 Duas consequências verificadas empiricamente nesta auditoria:
 
-1. **O NEXORA pode estar 100% desligado sem ninguém notar.** Se `nexora_supported_by` retornar `False`
+1. **O NEXORA pode estar 100% desligado sem ninguém notar.** Se `aura_supported_by` retornar `False`
    (porque o upstream renomeou `"postgresql"`), ou se o enrich rodar depois do INSERT, o retain
    responde 200 e a memória simplesmente não tem mais nada que o NEXORA deduziu.
 2. **Um re-send do mesmo documento apaga o que o NEXORA deduziu.** Verificado com probe temporário:
@@ -91,14 +91,14 @@ O upstream **não mudou** `metadata_utils.py`, `db/ops*`, `schema.py`, `interfac
 
 | Componente | Estado | Evidência |
 |---|---|---|
-| Classificação de intake (7 `memory_kind`) | Implementado e testado | `engine/nexora/classifier.py:63` |
-| Proveniência (kind + confidence + source) | Implementado e testado | `engine/nexora/provenance.py:57-96` |
-| Decisão de persistência (drop/working/persist) | Implementado e testado | `engine/nexora/promotion.py:29` |
-| Agrupamento em episódios | Implementado e testado | `engine/nexora/episodes.py:87` |
-| Tabela `episodes` + `memory_units.episode_id` | Implementado e testado | `engine/nexora/store.py:43`; `memories/pg/writes.py:181` |
+| Classificação de intake (7 `memory_kind`) | Implementado e testado | `engine/aura/classifier.py:63` |
+| Proveniência (kind + confidence + source) | Implementado e testado | `engine/aura/provenance.py:57-96` |
+| Decisão de persistência (drop/working/persist) | Implementado e testado | `engine/aura/promotion.py:29` |
+| Agrupamento em episódios | Implementado e testado | `engine/aura/episodes.py:87` |
+| Tabela `episodes` + `memory_units.episode_id` | Implementado e testado | `engine/aura/store.py:43`; `memories/pg/writes.py:181` |
 | Recall por episódio (endpoint) | Implementado e testado | `api/http.py:6162`; `engine/memory_engine.py:11765` |
 | `public_metadata` (contrato de metadata público) | Implementado e testado | `engine/metadata_utils.py:49` |
-| Tabela `working_memory` | **Código órfão** — `session_id` nunca é propagado | `engine/nexora/working_memory.py:26`; `memories/postgres.py:159-164` |
+| Tabela `working_memory` | **Código órfão** — `session_id` nunca é propagado | `engine/aura/working_memory.py:26`; `memories/postgres.py:159-164` |
 | Tabelas `procedures`, `procedure_history`, `memory_unit_history` | **Schema-futuro** (Fase E) — nenhum código as usa | `alembic/versions/d8db3b253158_...py:62,98,132` |
 
 ### 5.3 Integration Boundary
@@ -130,7 +130,7 @@ O que muda é que **todo acoplamento passa a ser um contrato nomeado e testado**
 silenciosa. Especificamente:
 
 - **6.1.1 O enrich pré-insert vira um contrato do store, não uma mutação externa.**
-  `MemoriesExtension.enrich_facts_with_nexora` **já existe** (`base.py:1642`) com default no-op —
+  `MemoriesExtension.enrich_facts_with_aura` **já existe** (`base.py:1642`) com default no-op —
   essa parte está certa. O que falta é um ponto de extensão simétrico no *write path*: um
   `build_fact_metadata(fact) -> dict` no contrato do store, para que o upstream possa mudar a
   serialização (`writes.py:91`) sem que a decisão do NEXORA caia no vazio.
@@ -142,7 +142,7 @@ silenciosa. Especificamente:
   verificação de sanidade que prove, num teste, que o enrich **ocorreu antes** do insert.
 
 - **6.1.3 O motor de recall de episódios sai do `memory_engine.py`.**
-  As ~235 linhas de `memory_engine.py:11765-11999` movem-se para `engine/nexora/recall/episodes.py`
+  As ~235 linhas de `memory_engine.py:11765-11999` movem-se para `engine/aura/recall/episodes.py`
   (que já é o local natural), deixando no core um delegador de uma linha. Isso reduz a superfície de
   acoplamento de ~235 linhas para ~5 e tira do arquivo mais volátil do repo (25.559 linhas, 14
   commits upstream desde o merge-base) o maior bloco de código NEXORA.
@@ -214,7 +214,7 @@ importa: `procedures` referencia `episodes`, e `memory_unit_history` referencia 
 
 ### 6.6 Decisão 6 — O `working_memory` é qualificado por schema, e o `session_id` é decidido
 
-`engine/nexora/working_memory.py:57,89,114,134` usa **nome de tabela cru** (`INSERT INTO
+`engine/aura/working_memory.py:57,89,114,134` usa **nome de tabela cru** (`INSERT INTO
 working_memory`), enquanto o resto do NEXORA usa `fq_table(...)`. O isolamento por tenant é um
 contextvar (`schema_context.py:13`) com prefixo em `fq_table` (`engine/schema.py:46`) — **não há
 `SET search_path` em runtime**. Ou seja: em multi-tenant, o `working_memory` escreveria no schema
@@ -266,7 +266,7 @@ compartilhado sem consumidor.
 
 1. **Namespace registrado.** `nexora_` é o namespace do engine. Toda chave de bookkeeping do NEXORA
    entra por `public_metadata()` num ponto único.
-2. **Store decide, engine padroniza.** `nexora_supported_by(conn)` é o portão; o default do contrato
+2. **Store decide, engine padroniza.** `aura_supported_by(conn)` é o portão; o default do contrato
    é no-op. Um store que não suporta NEXORA escreve exatamente as mesmas linhas de antes.
 3. **Falha visível.** Falha de enrich é log em warning + métrica, nunca silenciosa.
 4. **Determinismo.** `episode_id` é SHA-256 de `bank_id + session_goal + fatos ordenados`
@@ -281,11 +281,11 @@ compartilhado sem consumidor.
 
 ## 9. Compatibilidade de API
 
-- O endpoint NEXORA é **aditivo**: `POST /v1/default/banks/{id}/nexora/recall/episodes`. Nenhuma rota
+- O endpoint NEXORA é **aditivo**: `POST /v1/default/banks/{id}/aura/recall/episodes`. Nenhuma rota
   existente muda de forma. O gate `check-openapi-compatibility`
   (`.github/workflows/test.yml:5811`) compara com o merge-base e falha em endpoint removido ou campo
   obrigatório novo — adição é compatível.
-- O recall clássico permanece intocado: é verificado por `test_120_nexora_episode_recall.py:112`.
+- O recall clássico permanece intocado: é verificado por `test_120_aura_episode_recall.py:112`.
 - O `public_metadata` garante que o caller só vê o metadata que ele enviou — verificado por probe
   em 3 endpoints (`GET /memories/list`, `GET /memories/{id}`, `PATCH /memories/{id}`).
 - **Regeneração obrigatória:** `scripts/generate-openapi.sh` + `scripts/generate-clients.sh` depois
@@ -342,7 +342,7 @@ compartilhado sem consumidor.
 - Migração do NEXORA usa `_pg_schema_prefix()`, e o grafo inteiro roda por schema
   (`migrations.py:1576`) — as tabelas NEXORA são criadas em cada schema de tenant.
 - **Zero teste de isolamento por tenant no NEXORA.** Existe isolamento por *bank*
-  (`test_nexora_recall_episodes.py:447,496`; `test_120:133`), que não é a mesma coisa. O modelo a
+  (`test_aura_recall_episodes.py:447,496`; `test_120:133`), que não é a mesma coisa. O modelo a
   copiar é `tests/test_schema_isolation.py`.
 
 ---
@@ -385,8 +385,8 @@ Pirâmide existente e o que falta — detalhado em **`docs/research/nexora-regre
 
 - O enrich NEXORA **precisa** de contador de falha. Hoje o `try/except` engole e o NEXORA pode estar
   desligado sem sinal. Métrica mínima: `nexora_enrichment_failures` (counter) e
-  `nexora_enrichment_skipped_total` (por motivo do `nexora_supported_by`).
-- O `NexoraDiagnostics` já existe no tracer (`search/trace.py:33`, `search/tracer.py:325`) e só é
+  `nexora_enrichment_skipped_total` (por motivo do `aura_supported_by`).
+- O `AuraDiagnostics` já existe no tracer (`search/trace.py:33`, `search/tracer.py:325`) e só é
   preenchido quando `trace=True` — é o canal natural para o diagnóstico do recall por episódio.
 - O `updated_at` é o sinal de "isto foi editado" (`pg/retain.py:327-330`); a correção do relabel
   (§6.3) é o que impede esse sinal de se mover num documento que ninguém mudou.
@@ -437,7 +437,7 @@ qualquer merge que mude o schema, para que exista sempre um caminho de volta.
 
 **Negativas**
 - Custo de manutenção de um merge revision e de uma extensão de backup a cada sync.
-- A extração do motor de recall para `engine/nexora/` toca `memory_engine.py` — um arquivo que o
+- A extração do motor de recall para `engine/aura/` toca `memory_engine.py` — um arquivo que o
   upstream muda com frequência. É uma mudança grande num arquivo sensível, feita **uma vez**, para
   evitar conflitos recorrentes.
 - O filtro de metadata centralizado exige revisar os 5 call sites atuais.
@@ -457,7 +457,7 @@ qualquer merge que mude o schema, para que exista sempre um caminho de volta.
 | Upstream move `episodes` para `STORE_TABLES` | Baixa | Alto | `fq_table` passaria a lançar `StoreTableAccessError`; decidir antes |
 | Upstream muda a semântica do RRF (já mudou em `96745927a`) | Média | Médio | O `rrf_score` não muda, mas o `RetrievalResult` mesclado sim — rodar o benchmark de experience-recovery |
 | Upstream reordena os arms do RRF | Baixa | Alto | `source_names` é posicional (`fusion.py:76`) — o score do NEXORA zera em silêncio |
-| Upstream renomeia `backend_type`/`"postgresql"` | Baixa | Alto | `nexora_supported_by` vira `False` e o NEXORA desliga em silêncio — por isso a métrica |
+| Upstream renomeia `backend_type`/`"postgresql"` | Baixa | Alto | `aura_supported_by` vira `False` e o NEXORA desliga em silêncio — por isso a métrica |
 | `uv.lock` conflita | **Certa** | Baixo | Regenerar com `uv lock` |
 | `openapi`/SDKs divergem | **Certa** | Médio | Regenerar; os gates de CI cobrem |
 | Restore deixa as tabelas NEXORA órfãs | **Certa** | Alto | Decisão 6.5 |
@@ -498,7 +498,7 @@ qualquer merge que mude o schema, para que exista sempre um caminho de volta.
 | Head do fork | `d8db3b253158` (migration) — **2 heads ao integrar** |
 | Python | 3.11.18 |
 | `hindsight-api-slim` | 1.3.0 (fork) / 1.3.1 (upstream) |
-| Testes executados | `test_nexora_metadata_persistence.py` (21), suíte NEXORA (108), `test_120` (5), probes temporários (2, removidos) |
+| Testes executados | `test_aura_metadata_persistence.py` (21), suíte NEXORA (108), `test_120` (5), probes temporários (2, removidos) |
 | Lint | `./scripts/hooks/lint.sh` → *All lints passed* |
 | Data | 2026-12-06 |
 

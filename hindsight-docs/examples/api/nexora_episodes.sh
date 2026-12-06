@@ -1,6 +1,6 @@
 #!/bin/bash
 # Episode recall API examples (curl)
-# Run: bash examples/api/aura_episodes.sh
+# Run: bash examples/api/nexora_episodes.sh
 
 set -e
 
@@ -45,4 +45,4 @@ curl -sf -X POST "$HINDSIGHT_URL/v1/default/banks/my-bank/aura/recall/episodes" 
 # =============================================================================
 curl -s -X DELETE "$HINDSIGHT_URL/v1/default/banks/my-bank" > /dev/null
 
-echo "aura_episodes.sh: All examples passed"
+echo "nexora_episodes.sh: All examples passed"

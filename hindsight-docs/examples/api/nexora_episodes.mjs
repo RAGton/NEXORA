@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Episode recall API examples for Hindsight (Node.js)
- * Run: node examples/api/aura_episodes.mjs
+ * Run: node examples/api/nexora_episodes.mjs
  */
 import { HindsightClient } from '@vectorize-io/hindsight-client';
 
@@ -80,4 +80,4 @@ console.log(detailed.total_events, 'events came back');
 // =============================================================================
 await fetch(`${HINDSIGHT_URL}/v1/default/banks/my-bank`, { method: 'DELETE' });
 
-console.log('aura_episodes.mjs: All examples passed');
+console.log('nexora_episodes.mjs: All examples passed');

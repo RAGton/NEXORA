@@ -58,14 +58,14 @@ four parallel strategies — semantic, BM25, graph, temporal — plus cross-enco
 
 ### NEXORA work in progress
 
-`hindsight-nexoradesk` evolves Hindsight with the NEXORA engine. Phase B (retain intelligence) and
+`hindsight-auradesk` evolves Hindsight with the NEXORA engine. Phase B (retain intelligence) and
 Phase C.1 (episode recall) are published on `main`.
 
-- `hindsight-api-slim/hindsight_api/engine/nexora/` — `classifier.py`, `episodes.py`, `models.py`, `promotion.py`, `provenance.py`, `retain_hook.py`, `store.py`, `working_memory.py`, and `recall/episodes.py` (Phase C.1 episode recall)
+- `hindsight-api-slim/hindsight_api/engine/aura/` — `classifier.py`, `episodes.py`, `models.py`, `promotion.py`, `provenance.py`, `retain_hook.py`, `store.py`, `working_memory.py`, and `recall/episodes.py` (Phase C.1 episode recall)
 - Migration `d8db3b253158` adds `episodes`, `procedures`, `procedure_history`, `working_memory`, `memory_unit_history`, and `memory_units.episode_id`
-- Phase C.1 endpoint: `POST /v1/default/banks/{bank_id}/nexora/recall/episodes` — additive; the standard `memories/recall` is untouched
+- Phase C.1 endpoint: `POST /v1/default/banks/{bank_id}/aura/recall/episodes` — additive; the standard `memories/recall` is untouched
 - Design docs in `docs/architecture/` and `docs/research/`; roadmap in `docs/roadmap.md`
-- Baseline runner: `scripts/run-nexora-baseline-tests.sh`; tests in `hindsight-api-slim/tests/test_nexora_*.py`
+- Baseline runner: `scripts/run-nexora-baseline-tests.sh`; tests in `hindsight-api-slim/tests/test_aura_*.py`
   (os arquivos em disco ainda se chamam `test_aura_*` ate a Etapa B da ADR-0018)
 - Only the Postgres store links `memory_units.episode_id` — keep it behind the memories store interface
 

@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Additive Alembic migration `d8db3b253158` creating `episodes`, `procedures`,
     `procedure_history`, `working_memory`, `memory_unit_history` and adding
     `episode_id` to `memory_units` and `invalidated_memory_units`.
-  - NEXORA engine package under `hindsight_api/engine/nexora/`:
+  - NEXORA engine package under `hindsight_api/engine/aura/`:
     - `models.py` — NEXORA-specific dataclasses.
     - `classifier.py` — heuristic intake classifier.
     - `episodes.py` — experience-fact episode grouping with deterministic,
@@ -37,16 +37,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Integration with the retain orchestrator via the memories store interface;
     only the Postgres store links `memory_units.episode_id`.
   - Tests:
-    - `tests/test_nexora_retain.py`
-    - `tests/test_nexora_episodes.py`
-    - `tests/test_nexora_provenance.py`
-    - `tests/test_nexora_working_memory.py`
+    - `tests/test_aura_retain.py`
+    - `tests/test_aura_episodes.py`
+    - `tests/test_aura_provenance.py`
+    - `tests/test_aura_working_memory.py`
 - Phase C (Recall Intelligence) — Episode Recall:
-  - `POST /v1/default/banks/{bank_id}/nexora/recall/episodes` — retrieves the
+  - `POST /v1/default/banks/{bank_id}/aura/recall/episodes` — retrieves the
     episodes a query belongs to, each one whole: its events in chronological
     order, each carrying the id of the memory it was read from, its timestamps
     and its provenance. The standard recall endpoint is unchanged.
-  - `engine/nexora/recall/episodes.py` — the assembly and the scoring. The
+  - `engine/aura/recall/episodes.py` — the assembly and the scoring. The
     candidates come from the same semantic/BM25/graph/temporal arms the
     standard recall uses, fused with the same RRF; an episode is scored by
     `0.55·arm + 0.20·entity + 0.10·temporal + 0.15·completeness`.
@@ -56,7 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `get_episode_units()` added to the `MemoriesExtension` interface (both with
     safe defaults, so a store that does not group memories into episodes needs
     no change).
-  - `engine/nexora/store.py` — reads the `episodes` table, and writes it through
+  - `engine/aura/store.py` — reads the `episodes` table, and writes it through
     the schema-qualified table name so a tenant's rows land in the tenant's
     schema.
   - `engine/search/trace.py`, `engine/search/tracer.py` — the existing
@@ -64,11 +64,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     travel with the phases and the arm results instead of in a second tracing
     system.
   - Tests:
-    - `tests/test_nexora_recall_episodes.py` — the assembly, the scoring and the
+    - `tests/test_aura_recall_episodes.py` — the assembly, the scoring and the
       store reads against a real Postgres.
-    - `tests/test_nexora_recall_episodes_api.py` — the endpoint, end to end over
+    - `tests/test_aura_recall_episodes_api.py` — the endpoint, end to end over
       the real retain pipeline.
-    - `hindsight-system-tests/tests/test_120_nexora_episode_recall.py` — the
+    - `hindsight-system-tests/tests/test_120_aura_episode_recall.py` — the
       blackbox story: a real server, the published client, nothing internal.
   - Benchmark: `hindsight-dev/benchmarks/experience_recovery/` measures the
     episode recall against the standard recall over a 29-incident corpus. The
@@ -91,8 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `UPDATE memory_units SET episode_id = ...` statement.
 - `hindsight_api/engine/memories/base.py` and
   `hindsight_api/engine/memories/postgres.py` expose
-  `apply_nexora_retain_enrichment()`.
-- `hindsight_api/engine/nexora/store.py` writes the `episodes` table through the
+  `apply_aura_retain_enrichment()`.
+- `hindsight_api/engine/aura/store.py` writes the `episodes` table through the
   schema-qualified table name. The unqualified name put a tenant's episodes in
   whichever schema the connection happened to resolve to.
 - The published Python client gained `recall_episodes()` / `arecall_episodes()`

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Episode recall API examples for Hindsight.
-Run: python examples/api/aura_episodes.py
+Run: python examples/api/nexora_episodes.py
 """
 import os
 

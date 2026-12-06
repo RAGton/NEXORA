@@ -93,5 +93,5 @@ func main() {
 	req, _ := http.NewRequest("DELETE", fmt.Sprintf("%s/v1/default/banks/my-bank", apiURL), nil)
 	http.DefaultClient.Do(req)
 
-	fmt.Println("aura_episodes.go: All examples passed")
+	fmt.Println("nexora_episodes.go: All examples passed")
 }

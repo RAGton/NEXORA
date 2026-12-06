@@ -19,7 +19,9 @@ recall pipeline:
 the same semantic/BM25/graph/temporal machinery with different candidate
 filters and assembly logic.
 2. **No changes to `POST /v1/default/banks/{bank_id}/memories/recall`.**
-NEXORA endpoints live under `/v1/default/banks/{bank_id}/nexora/recall/...`.
+NEXORA endpoints live under `/v1/default/banks/{bank_id}/aura/recall/...` today;
+they move to `nexora/recall/...` in ADR-0018 Etapa C, with the old path kept as a
+deprecated alias.
 3. **Bank isolation by construction.** Every query includes `bank_id` and the
 Postgres store already scopes tables by schema/bank.
 4. **Episode-aware context assembly.** Episode recall returns the full episode
@@ -31,9 +33,9 @@ so latency and evidence are visible.
 
 | Endpoint | Purpose |
 |----------|---------|
-| `POST /v1/default/banks/{bank_id}/nexora/recall/episodes` | Retrieve full episodes matching a query. |
-| `POST /v1/default/banks/{bank_id}/nexora/recall/relational` | Spread activation from an entity across links. |
-| `POST /v1/default/banks/{bank_id}/nexora/recall/temporal` | Retrieve facts/events inside an explicit or inferred time window. |
+| `POST /v1/default/banks/{bank_id}/aura/recall/episodes` | Retrieve full episodes matching a query. |
+| `POST /v1/default/banks/{bank_id}/aura/recall/relational` | Spread activation from an entity across links. |
+| `POST /v1/default/banks/{bank_id}/aura/recall/temporal` | Retrieve facts/events inside an explicit or inferred time window. |
 
 Request/response shapes will mirror `RecallRequest`/`RecallResponse` with
 mode-specific options:
@@ -70,9 +72,9 @@ mode-specific options:
 
 | Piece | Path |
 |-------|------|
-| Assembly and scoring | `engine/nexora/recall/episodes.py` |
+| Assembly and scoring | `engine/aura/recall/episodes.py` |
 | Engine entry point | `MemoryEngine.recall_episodes_async()` |
-| Episode rows (the `episodes` table) | `engine/nexora/store.py` |
+| Episode rows (the `episodes` table) | `engine/aura/store.py` |
 | Episode's units (`memory_units.episode_id`) | `engine/memories/pg/episodes.py` |
 | HTTP endpoint and models | `api/http.py` |
 | Diagnostics | the existing `SearchTrace`, with an added `nexora` section |
@@ -94,7 +96,7 @@ mode-specific options:
 - **The standard recall is untouched.** The new mode shares the retrieval
   machinery, not the code path.
 - **The diagnostics ride the existing trace, typed.** `SearchTrace` gained an
-  optional `nexora` section (`NexoraDiagnostics`), rather than NEXORA bringing a
+  optional `nexora` section (`AuraDiagnostics`), rather than NEXORA bringing a
   second tracing system or the section being a loose dict. A standard recall
   carries `None` there, exactly as before.
 
@@ -114,7 +116,7 @@ keeps the chronology (against 24%), and the p50 latency is 49 ms against 638 ms.
 4. Optionally filter by `link_type`.
 5. Return facts with a `path` field showing how they were reached.
 
-Implementation location: `engine/nexora/recall/relational.py`.
+Implementation location: `engine/aura/recall/relational.py`.
 
 ## 5. Temporal Recall
 
@@ -124,22 +126,22 @@ Implementation location: `engine/nexora/recall/relational.py`.
 4. Support `recall_at_point_in_time` by filtering on `valid_from` / `valid_until`
 metadata once Phase D fields land.
 
-Implementation location: `engine/nexora/recall/temporal.py`.
+Implementation location: `engine/aura/recall/temporal.py`.
 
 ## 6. Context Assembly
 
-A shared `engine/nexora/context_assembly.py` module will:
+A shared `engine/aura/context_assembly.py` module will:
 
 - Deduplicate across recall modes.
 - Respect token budgets.
 - Order facts by temporal sequence inside an episode.
-- Attach provenance metadata (`nexora_provenance_kind`, `nexora_provenance_confidence`).
+- Attach provenance metadata (`aura_provenance_kind`, `aura_provenance_confidence`).
 
 ## 7. HTTP Wiring
 
 The episode endpoint is registered inline in `api/http.py`, alongside the other
-bank-scoped routes, with its own models (`NexoraEpisodeRecallRequest`,
-`NexoraEpisodeRecallResponse`, `NexoraEpisodeResponse`, `NexoraEpisodeEventResponse`).
+bank-scoped routes, with its own models (`AuraEpisodeRecallRequest`,
+`AuraEpisodeRecallResponse`, `AuraEpisodeResponse`, `AuraEpisodeEventResponse`).
 The relational and temporal modes will follow the same pattern.
 
 The endpoint reuses the recall admission lane and the recall precheck, and it
@@ -148,11 +150,11 @@ operation it performs.
 
 ## 8. Tests
 
-- `tests/test_nexora_recall_episodes.py` — the assembly and the scoring, plus the
+- `tests/test_aura_recall_episodes.py` — the assembly and the scoring, plus the
   store reads against a real Postgres.
-- `tests/test_nexora_recall_episodes_api.py` — the endpoint, end to end over the
+- `tests/test_aura_recall_episodes_api.py` — the endpoint, end to end over the
   real retain pipeline.
-- `hindsight-system-tests/tests/test_120_nexora_episode_recall.py` — the blackbox
+- `hindsight-system-tests/tests/test_120_aura_episode_recall.py` — the blackbox
   story: a real server, the published client, nothing internal.
 
 Each must verify bank isolation, empty-result behavior, and that original recall

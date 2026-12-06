@@ -11,7 +11,7 @@ verificar. Nenhum passo e opcional: se um falhar, para.
 ## 0. Pre-requisitos
 
 ```bash
-cd /home/ragton/Projetos/hindsight-nexoradesk
+cd /home/ragton/Projetos/hindsight-auradesk
 git fetch upstream --prune
 git fetch origin --prune
 ```
@@ -181,15 +181,15 @@ LINT_ALL=1 ./scripts/hooks/lint.sh
 
 # Suíte NEXORA + contract tests
 cd hindsight-api-slim && uv run pytest \
-  tests/test_nexora_metadata_persistence.py \
-  tests/test_nexora_retain.py tests/test_nexora_episodes.py \
-  tests/test_nexora_provenance.py tests/test_nexora_working_memory.py \
-  tests/test_nexora_recall_episodes.py tests/test_nexora_recall_episodes_api.py \
+  tests/test_aura_metadata_persistence.py \
+  tests/test_aura_retain.py tests/test_aura_episodes.py \
+  tests/test_aura_provenance.py tests/test_aura_working_memory.py \
+  tests/test_aura_recall_episodes.py tests/test_aura_recall_episodes_api.py \
   tests/test_memories_extension.py tests/test_alembic_dag.py \
   tests/test_migration_shape.py tests/test_store_table_boundary.py -q
 
 # Blackbox
-cd ../hindsight-system-tests && uv run pytest tests/test_120_nexora_episode_recall.py -v
+cd ../hindsight-system-tests && uv run pytest tests/test_120_aura_episode_recall.py -v
 ```
 
 Matriz de cenarios criticos: `docs/research/nexora-regression-matrix.md`.

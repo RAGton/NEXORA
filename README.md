@@ -350,13 +350,13 @@ and all NEXORA-specific work).
 ## Credits
 
 - **Hindsight** by [Vectorize AI](https://vectorize.io) — the upstream this project is built on.
-- **Memory intelligence** by [Gabriel Aguiar Rocha](https://github.com/RAGton) — the memory
-  intelligence layer: intake classification, provenance, episodes, episode recall.
+- **The memory intelligence layer** by [Gabriel Aguiar Rocha](https://github.com/RAGton) — intake
+  classification, provenance, episodes, episode recall.
 
 <div align="center">
 
 ![NEXORA](./NEXORA.jpg)
 
-**NEXORA** — *the Hindsight core, with an NEXORA.*
+**NEXORA** — *the Hindsight core, with memory intelligence.*
 
 </div>

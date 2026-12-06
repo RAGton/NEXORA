@@ -95,7 +95,7 @@ uv run python -m benchmarks.multimodal_retain report benchmarks/results/multimod
 ### Experience Recovery
 
 Does a question about an incident come back as the incident? Compares standard
-recall (which answers with the facts that look like the question) against Aura
+recall (which answers with the facts that look like the question) against NEXORA
 episode recall (which answers with the whole incident) over the same authored
 corpus. See [`experience_recovery/README.md`](experience_recovery/README.md) for
 the corpus, the metrics, the recorded baseline and the caveats.

@@ -79,7 +79,7 @@ When `explain: true`, the response includes a `retrieval_diagnostics` object:
 }
 ```
 
-### 3.2 Episodic recall (`POST /banks/{id}/nexora/recall/episodes`)
+### 3.2 Episodic recall (`POST /banks/{id}/aura/recall/episodes`)
 
 Returns full episodes rather than atomic facts.
 
@@ -101,7 +101,7 @@ This enables the Proxmox example:
 > `VM backup`, `storage config`) and temporal proximity, then returns the
 > complete episode.
 
-### 3.3 Relational recall (`POST /banks/{id}/nexora/recall/relational`)
+### 3.3 Relational recall (`POST /banks/{id}/aura/recall/relational`)
 
 Input: an entity name or unit ID.
 
@@ -119,7 +119,7 @@ Controls:
 - `max_nodes`: hard node budget.
 - `relation_filter`: subset of link types.
 
-### 3.4 Temporal recall (`POST /banks/{id}/nexora/recall/temporal`)
+### 3.4 Temporal recall (`POST /banks/{id}/aura/recall/temporal`)
 
 Input: query + temporal relation.
 
@@ -137,7 +137,7 @@ Algorithm:
 4. For `changed_since`, compare current observations with their history in
    `memory_unit_history`.
 
-### 3.5 Procedural recall (`POST /banks/{id}/nexora/recall/procedures`)
+### 3.5 Procedural recall (`POST /banks/{id}/aura/recall/procedures`)
 
 Input: objective + optional preconditions.
 
@@ -196,7 +196,7 @@ Output schema:
 }
 ```
 
-Implementation: `engine/nexora/context_assembly.py`.
+Implementation: `engine/aura/context_assembly.py`.
 
 ---
 
@@ -246,7 +246,7 @@ Storage:
 Code reuse:
 
 - Extend `engine/search/tracer.py::SearchTracer`.
-- Add `engine/nexora/diagnostics.py` for NEXORA-specific fields.
+- Add `engine/aura/diagnostics.py` for NEXORA-specific fields.
 
 ---
 
@@ -255,14 +255,14 @@ Code reuse:
 | Step | Deliverable | Files |
 |------|-------------|-------|
 | 1    | Additive schema migration for episodes, procedures, working_memory, history | `alembic/versions/` |
-| 2    | Episode grouping in retain | `engine/nexora/episodes.py`, `retain/orchestrator.py` |
-| 3    | Episode recall endpoint | `api/http.py`, `engine/nexora/recall_episodes.py` |
-| 4    | Relational recall endpoint | `engine/nexora/recall_relational.py` |
-| 5    | Temporal recall endpoint | `engine/nexora/recall_temporal.py` |
-| 6    | Procedure extraction + recall | `engine/nexora/procedures.py` |
-| 7    | Context assembly | `engine/nexora/context_assembly.py` |
-| 8    | Diagnostics + observability | `engine/nexora/diagnostics.py`, extend `search/tracer.py` |
-| 9    | Tests + benchmarks | `tests/test_nexora_*.py`, `hindsight-system-evals` |
+| 2    | Episode grouping in retain | `engine/aura/episodes.py`, `retain/orchestrator.py` |
+| 3    | Episode recall endpoint | `api/http.py`, `engine/aura/recall_episodes.py` |
+| 4    | Relational recall endpoint | `engine/aura/recall_relational.py` |
+| 5    | Temporal recall endpoint | `engine/aura/recall_temporal.py` |
+| 6    | Procedure extraction + recall | `engine/aura/procedures.py` |
+| 7    | Context assembly | `engine/aura/context_assembly.py` |
+| 8    | Diagnostics + observability | `engine/aura/diagnostics.py`, extend `search/tracer.py` |
+| 9    | Tests + benchmarks | `tests/test_aura_*.py`, `hindsight-system-evals` |
 
 ---
 

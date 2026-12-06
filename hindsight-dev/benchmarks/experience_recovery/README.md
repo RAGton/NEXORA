@@ -32,7 +32,7 @@ unit:
 
 - the **baseline** ranks *facts*; an item is relevant when it belongs to the
   target incident, so several of the top K can be relevant at once;
-- the **Aura arm** ranks *episodes*; the whole episode is the unit, so only one
+- the **NEXORA arm** ranks *episodes*; the whole episode is the unit, so only one
   of the top K can be the target.
 
 That asymmetry is why the baseline's Precision@K is the higher number: it can
@@ -43,7 +43,7 @@ the ones that compare like with like, and the report says so in its notes.
 ## The corpus
 
 29 authored incidents of four events each (`corpus.py`), each event dated and
-sharing the incident's subject, which is what the Aura grouping needs to put an
+sharing the incident's subject, which is what the NEXORA grouping needs to put an
 incident together. Two properties are deliberate:
 
 - **the incidents share vocabulary** ("we restarted the service", "the disk was
@@ -76,7 +76,7 @@ corpus.
 `baseline_report.json`, measured on 2026-11-29 over the 29-incident corpus
 (PostgreSQL via pg0, local sentence-transformers, local cross-encoder):
 
-| Metric | Baseline (standard recall) | Aura (episode recall) |
+| Metric | Baseline (standard recall) | NEXORA (episode recall) |
 |--------|---------------------------|------------------------|
 | Recall@1 | 0.250 | **0.862** |
 | Recall@3 | 0.569 | **0.966** |
@@ -115,6 +115,6 @@ What the numbers say:
 - The baseline's answer is bounded by its own token budget; a caller who asks
   for a small budget would see a smaller reconstruction rate, and the baseline's
   advantage on `reconstruction_rate` would shrink with it.
-- The Aura arm does not rerank its episodes with a cross-encoder. That is why
+- The NEXORA arm does not rerank its episodes with a cross-encoder. That is why
   it is fast, and it is also why its ranking is weaker than the baseline's on
   the metrics where a reranker helps.

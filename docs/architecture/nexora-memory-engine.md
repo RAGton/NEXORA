@@ -130,10 +130,10 @@ Existing endpoints remain unchanged. NEXORA adds:
 | Endpoint | Purpose |
 |----------|---------|
 | `POST /banks/{id}/nexora/retain` | Retain with NEXORA classification + episode grouping. |
-| `POST /banks/{id}/nexora/recall/episodes` | Retrieve complete experience episodes. |
-| `POST /banks/{id}/nexora/recall/procedures` | Retrieve validated procedures. |
-| `POST /banks/{id}/nexora/recall/relational` | Traverse entity/relation graph. |
-| `POST /banks/{id}/nexora/recall/temporal` | Query by temporal relation and history. |
+| `POST /banks/{id}/aura/recall/episodes` | Retrieve complete experience episodes. |
+| `POST /banks/{id}/aura/recall/procedures` | Retrieve validated procedures. |
+| `POST /banks/{id}/aura/recall/relational` | Traverse entity/relation graph. |
+| `POST /banks/{id}/aura/recall/temporal` | Query by temporal relation and history. |
 | `POST /banks/{id}/nexora/working-memory` | Read/update temporary task context. |
 | `POST /banks/{id}/nexora/procedures/report` | Report procedure execution outcome. |
 

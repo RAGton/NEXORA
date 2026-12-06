@@ -717,7 +717,7 @@ rollback volta por `git revert`, nao por shim.
 | As chaves `aura_*` vazam para a API | **Certa** se o filtro for trocado sem manter o legado | Alto | Filtro dos **dois** prefixos (§15.1) |
 | Um cliente existente quebra | Baixa | Alto | Alias + op id antigo preservado (§11.2) |
 | O gate de openapi falha | **Certa** se o path antigo for removido do spec | Medio | O alias permanece ate o major bump (§11.3) |
-| `cli-coverage-check` falha (`STALE OP`) | **Certa** se a entrada nova entrar antes do op id novo | Medio | A entrada nova entra **na Etapa C**, junto com o path novo (§12) |
+| `cli-coverage-check` falha (`STALE OP`) | **Certa** se a entrada nova entrar antes do op id novo | Medio | A entrada nova entra **na Etapa C**, junto com o path novo (§12) — **verificado na Etapa A**: o gate passa |
 | Paridade i18n falha | **Certa** se os catalogos divergirem | Medio | 10 catalogos no mesmo commit (§26) |
 | O restore quebra com violacao de FK | **Alta** | **Alto** | Tabelas no BACKUP_TABLES (§16.2) + ensaio em schema descartavel |
 | Proveniencia perdida no import | Media | Alto | `read-old/write-new` + a lacuna de `episode_id` no export fica **registrada** (§16.2) |
@@ -728,6 +728,30 @@ rollback volta por `git revert`, nao por shim.
 ---
 
 ## 25. Criterios de aceitacao
+
+### 25.1 Etapa A — identidade publica (o que esta missao entrega)
+
+- [x] `git grep -rn -w -i aura -- .` nao retorna nenhum hit de **marca visivel** — sobram
+      apenas: a rota viva `aura/recall/episodes` (Etapa C), o pacote `engine/aura/` (Etapa B),
+      os symbols `Aura*` no codigo (Etapa B/C), os dados do benchmark (`aura_ranked`, `aura_events`,
+      `aura_ms`, a chave `aura` do `baseline_report.json`), o `AuraDesk` (outro projeto) e os falsos
+      positivos `restaurant`/`binaural`/`Laura`.
+- [x] Nenhum path, arquivo, rota ou symbol citado num doc e inexistente. Os docs descrevem o
+      **estado real**: `engine/aura/`, `test_aura_*.py`, `aura/recall/episodes`.
+- [x] `POST /v1/default/banks/{id}/aura/recall/episodes` continua sendo a rota — ela so muda
+      na Etapa C, com alias.
+- [x] A paginacao de docs (`nexora-episodes.mdx`, os 4 exemplos, o `sidebars.ts`) resolve: os
+      imports batem com os arquivos e os marcadores `[docs:nexora-episodes-*]` batem com os exemplos.
+- [x] A paridade de i18n se mantem (os 10 catalogos com o mesmo conjunto de keys).
+- [x] `cli-coverage-check` **passa** — a entrada do `[skip]` nomeia o operation id **que existe**
+      no spec (`aura_recall_episodes`); a nova entra na Etapa C, junto com o path novo.
+- [x] `check-openapi-compatibility` **passa** (verificado contra o merge-base, como o CI faz).
+- [x] A atribuicao de copyright do upstream permanece no `LICENSE` e no `README`.
+- [x] `./scripts/hooks/lint.sh` passa; 108 testes do Aura, 5 blackbox e 32 de i18n passam.
+- [x] **A entrada `AGENTS.md.bak.1795922784` segue untracked e intacta**.
+- [x] Nenhum arquivo de runtime, migration, SQL ou o upstream foi tocado.
+
+### 25.2 Criterios do ciclo completo (a partir da Etapa B)
 
 - [ ] `grep -rn -w -i "aura" -- .` nao retorna nenhum hit de marca (exceto: o shim `engine/aura/`
       enquanto ele existir, o alias HTTP enquanto ele existir, o `AuraDesk` que e outro projeto, e
@@ -755,9 +779,18 @@ rollback volta por `git revert`, nao por shim.
 
 ### Etapa A — Identidade publica *(baixo risco — ESTA MISSAO EXECUTA)*
 
-README, `docs/` (16 arquivos), `CHANGELOG.md`, `AGENTS.md`, pagina do site de docs, sidebar,
-exemplos, chave i18n nova nos 10 catalogos, entrada nova no filtro do painel, titulo do control
-plane, `LICENSE`.
+README, `docs/` (16 arquivos, com renomeacao dos arquivos), `CHANGELOG.md`, `AGENTS.md`, a pagina
+do site de docs, o sidebar, os 4 exemplos, os READMEs de benchmark, o titulo do control plane,
+`LICENSE`, e o script de baseline (renomeado).
+
+**O que a Etapa A deliberadamente NAO toca** (e porque):
+
+| Item | Por que nao agora |
+|---|---|
+| `.openapi-coverage.toml` | A entrada nova nomeia um operation id que so existe na Etapa C — entra-la antes daria **STALE OP** |
+| O filtro de acao do painel | Filtra o que o **servidor** escreve; `nexora_recall_episodes` so passa a ser escrito na Etapa C — antes seria um filtro morto |
+| A chave i18n `actionNexoraRecallEpisodes` | Mesma razao: sem o filtro, a chave nao seria usada |
+| A rota `/aura/recall/episodes` | O path so muda na Etapa C, com alias |
 
 ### Etapa B — Codigo interno *(medio — plano pronto, execucao sob autorizacao)*
 

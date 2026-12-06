@@ -123,7 +123,7 @@ closed episode
   → if outcome verified: status = validated
 ```
 
-Implementation: `engine/nexora/procedure_extraction.py`.
+Implementation: `engine/aura/procedure_extraction.py`.
 
 ### 4.3 Validation
 
