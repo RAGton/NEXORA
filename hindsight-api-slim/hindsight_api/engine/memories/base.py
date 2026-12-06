@@ -1639,6 +1639,25 @@ class MemoriesExtension(Extension, ABC):
         is a no-op so non-Aura backends are unaffected.
         """
 
+    async def enrich_facts_with_aura(
+        self,
+        *,
+        conn,
+        facts: list["ProcessedFact"],
+        config: "HindsightConfig | None" = None,
+        session_goal: str | None = None,
+    ) -> None:
+        """Aura intake enrichment, applied to the facts BEFORE they are written.
+
+        A memory row's metadata column is serialized from the fact as the
+        INSERT runs, so whatever Aura decides about a fact has to be on the
+        fact by then — this is why the intake half of the Aura hook runs
+        before the insert and the episode half after it.
+
+        The default is a no-op, so a store that does not support Aura keeps
+        writing its rows exactly as it did before.
+        """
+
     @abstractmethod
     async def delete_facts(self, bank_id: str, unit_ids: list[str]) -> None:
         """Remove units. Safe to call for ids that were never written."""

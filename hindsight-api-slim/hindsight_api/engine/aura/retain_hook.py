@@ -1,10 +1,18 @@
 """Aura integration hook for the retain pipeline.
 
-Called after facts are inserted into memory_units. Classifies intake, enriches
-provenance, decides persistence (drop / working memory / persist), groups
-persistent experience facts into episodes, persists the episodes, and returns
-the mapping from unit ID to episode ID so the store can update
-memory_units.episode_id.
+Classifies intake, enriches provenance, decides persistence (drop / working
+memory / persist), groups persistent experience facts into episodes, persists
+the episodes, and returns the mapping from unit ID to episode ID so the store
+can update memory_units.episode_id.
+
+That work splits in two halves, because the facts have to be written in the
+middle of it. The intake half — classification, provenance, persistence
+decision — lands in the fact's metadata, and a memory row's metadata column is
+serialized from the fact as the INSERT runs: an intake decision taken after
+the insert lands nowhere. So that half is :func:`enrich_facts_with_aura_metadata`,
+pure, and runs BEFORE the facts are written. The episode half needs the unit
+ids the INSERT returned, so it runs after it, and it is what this module's
+entry point does.
 """
 
 from __future__ import annotations
@@ -27,6 +35,64 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def aura_supported_by(conn: "DatabaseConnection") -> bool:
+    """Whether this connection's backend carries the Aura Memory Engine.
+
+    Aura's episode store is Postgres for now: the hook writes the ``episodes``
+    rows and links ``memory_units.episode_id`` through them. A backend that
+    cannot carry that gets no Aura metadata at all, so its memories stay
+    exactly what the classic retain wrote.
+    """
+    return conn.backend_type == "postgresql"
+
+
+def enrich_facts_with_aura_metadata(
+    facts: list["ProcessedFact"],
+    *,
+    config: "HindsightConfig | None" = None,
+    session_goal: str | None = None,
+) -> None:
+    """Stamp the Aura intake metadata onto each fact, in the fact's own metadata.
+
+    Pure and idempotent: it reads the fact, decides what it is, and writes the
+    decision into the fact's metadata bag. Nothing here touches the database —
+    the caller decides when the facts are written, and the metadata has to be
+    on them BEFORE that, because the row's metadata column is serialized from
+    the fact as the INSERT runs.
+
+    The keys are namespaced (``aura_*``) and overlay whatever the fact already
+    carried: a user key is never removed, and a re-run of this function
+    rewrites the same values.
+
+    Args:
+        facts: The facts to enrich. Mutated in place.
+        config: Server config (for thresholds/feature flags).
+        session_goal: Optional goal, which promotes a transient item that is
+            relevant to the work in progress.
+    """
+    for fact in facts:
+        # Each fact gets its own bag. The metadata a fact carries is the
+        # CONTENT's dict, shared by every fact extracted from that content, so
+        # stamping it in place would give every one of them the last fact's
+        # values — and would spill them into the document's own metadata.
+        fact.metadata = dict(fact.metadata or {})
+
+        classification = classify_intake(fact.fact_text, fact.fact_type)
+        fact.metadata["aura_memory_kind"] = classification.memory_kind
+        fact.metadata["aura_classification_reason"] = classification.reason
+
+        provenance = enrich_provenance(fact)
+
+        promotion = decide_fact_persistence(
+            fact,
+            classification,
+            provenance,
+            has_session_goal=bool(session_goal),
+        )
+        fact.metadata["aura_persistence_decision"] = promotion.decision
+        fact.metadata["aura_persistence_reason"] = promotion.reason
+
+
 async def apply_aura_retain_enrichment(
     conn: "DatabaseConnection",
     bank_id: str,
@@ -38,7 +104,7 @@ async def apply_aura_retain_enrichment(
     session_goal: str | None = None,
     session_id: str | None = None,
 ) -> dict[str, str | None]:
-    """Apply Aura enrichment to a freshly retained batch.
+    """Group the retained facts into episodes and link them to their units.
 
     Args:
         conn: Active database connection/transaction.
@@ -54,43 +120,35 @@ async def apply_aura_retain_enrichment(
         Mapping from unit ID to episode ID for the store to write to
         memory_units.episode_id. Working-memory items map to None.
     """
-    if conn.backend_type != "postgresql":
+    if not aura_supported_by(conn):
         logger.debug("Aura enrichment skipped: backend is %s", conn.backend_type)
         return {}
 
     if not processed_facts or not unit_ids:
         return {}
 
+    # The facts were enriched before the insert, so their metadata already
+    # carries the Aura keys. Enriching again is idempotent — the decisions are
+    # pure functions of the fact — and it keeps this entry point correct for a
+    # caller that reaches it without that first step.
+    enrich_facts_with_aura_metadata(processed_facts, config=config, session_goal=session_goal)
+
     fact_to_unit = {id(fact): unit_id for fact, unit_id in zip(processed_facts, unit_ids)}
     unit_id_to_episode_id: dict[str, str | None] = {}
     working_memory_unit_ids: list[str] = []
 
     for fact in processed_facts:
-        text = fact.fact_text if hasattr(fact, "fact_text") else str(fact)
-        classification = classify_intake(text, fact.fact_type)
-        fact.metadata["aura_memory_kind"] = classification.memory_kind
-        fact.metadata["aura_classification_reason"] = classification.reason
-
-        provenance = enrich_provenance(fact)
-
-        promotion = decide_fact_persistence(
-            fact,
-            classification,
-            provenance,
-            has_session_goal=bool(session_goal),
-        )
-        fact.metadata["aura_persistence_decision"] = promotion.decision
-        fact.metadata["aura_persistence_reason"] = promotion.reason
-
         unit_id = fact_to_unit.get(id(fact))
         if unit_id is None:
             continue
 
-        if promotion.decision == "drop":
+        decision = fact.metadata.get("aura_persistence_decision")
+
+        if decision == "drop":
             unit_id_to_episode_id[unit_id] = None
             continue
 
-        if promotion.decision == "working_memory":
+        if decision == "working_memory":
             unit_id_to_episode_id[unit_id] = None
             working_memory_unit_ids.append(unit_id)
             continue

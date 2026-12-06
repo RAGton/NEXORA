@@ -123,6 +123,27 @@ class PostgresMemories(MemoriesExtension):
     async def update_memories(self, bank_id: str, patches: list[MemoryPatch]) -> None:
         """No-op: the caller's UPDATE already wrote the row it holds open."""
 
+    async def enrich_facts_with_aura(
+        self,
+        *,
+        conn,
+        facts: list["ProcessedFact"],
+        config: Any | None = None,
+        session_goal: str | None = None,
+    ) -> None:
+        """Stamp the Aura intake metadata on the facts before they are written.
+
+        The metadata rides along in the INSERT, so the row carries it from the
+        moment it is created — the episode hook, which runs after the insert,
+        only links the rows to their episode.
+        """
+        from ..aura.retain_hook import aura_supported_by, enrich_facts_with_aura_metadata
+
+        if not aura_supported_by(conn):
+            return
+
+        enrich_facts_with_aura_metadata(facts, config=config, session_goal=session_goal)
+
     async def apply_aura_retain_enrichment(
         self,
         *,

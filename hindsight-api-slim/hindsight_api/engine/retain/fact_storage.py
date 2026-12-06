@@ -123,6 +123,31 @@ async def index_facts(
     await get_memories().index_facts(bank_id, unit_ids, facts, document_id, unit_entity_ids)
 
 
+async def enrich_facts_with_aura(
+    conn,
+    facts: list[ProcessedFact],
+    config: Any | None = None,
+    session_goal: str | None = None,
+) -> None:
+    """Let the memories store stamp the Aura metadata on the facts before they are written.
+
+    A memory row's metadata column is serialized from the fact as the INSERT
+    runs, so the intake decisions have to be on the facts by then: an
+    enrichment that runs after the insert lands nowhere.
+
+    ``session_goal`` is the same one the episode hook is given, so the two
+    halves of the Aura hook reach the same decisions about a fact.
+    """
+    from ..memories import get_memories
+
+    await get_memories().enrich_facts_with_aura(
+        conn=conn,
+        facts=facts,
+        config=config,
+        session_goal=session_goal,
+    )
+
+
 async def apply_aura_retain_enrichment(
     conn,
     bank_id: str,

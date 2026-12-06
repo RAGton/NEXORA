@@ -916,6 +916,15 @@ async def _insert_facts_and_links(
     memory_links here.
     """
     set_stage("retain.phase2.insert_facts")
+    # Aura's intake decisions have to be on the facts BEFORE the insert: a
+    # memory row's metadata column is serialized from the fact as the INSERT
+    # runs, so an enrichment taken after it lands nowhere. The episode half
+    # of the Aura hook still runs after the insert, because it needs the unit
+    # ids the INSERT returned.
+    try:
+        await fact_storage.enrich_facts_with_aura(conn, processed_facts, config=config)
+    except Exception:
+        logger.exception("Aura fact enrichment failed; continuing retain")
     unit_ids = await fact_storage.insert_facts_batch(conn, bank_id, processed_facts, ops=ops)
     step_start = time.perf_counter()
     log_buffer.append(f"  Insert facts: {len(unit_ids)} units in {time.perf_counter() - step_start:.3f}s")
